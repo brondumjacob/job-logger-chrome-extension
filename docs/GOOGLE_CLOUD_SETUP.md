@@ -2,30 +2,7 @@
 
 This guide walks you through setting up Google Cloud credentials for the Job Application Logger extension.
 
-## Dev Mode Quick Start (No OAuth Required)
-
-Want to test the extension immediately without Google Cloud setup?
-
-1. Make sure `DEV_MODE = true` in both:
-   - `src/background/background.js`
-   - `public/popup.js`
-2. Build and load the extension (see below)
-3. Click the extension icon — the form appears immediately, no sign-in needed
-4. Submitted applications are saved to `chrome.storage.local` (visible in DevTools → Application → Storage → Local)
-
-To switch to production (Google Sheets), set `DEV_MODE = false` in both files and complete the setup below.
-
----
-
-## Build & Load
-
-```bash
-npm install
-npm run build
-# Then in Chrome: chrome://extensions/ → Developer mode → Load unpacked → select dist/
-```
-
----
+You only need this for a production build. `npm run build` makes a development build that skips Google and keeps rows in the browser.
 
 ## Step 1: Create a Google Cloud Project
 
@@ -56,9 +33,7 @@ npm run build
    - Search for `drive.file`
    - Check `https://www.googleapis.com/auth/drive.file`
    - Click **Update**
-   - (As of 2026-07-15 this replaced the broader `spreadsheets` scope —
-     see the correction in `docs/PUBLISHING_CHECKLIST.md`. `drive.file` is
-     non-sensitive, so it requires no OAuth verification at all.)
+   - `drive.file` is a non-sensitive scope, so it needs no OAuth review.
 7. Click **Save and Continue** through remaining screens
 8. Under **Test users**, add your Google account
 
@@ -90,7 +65,7 @@ Open `manifest.json` and update the `oauth2` section:
 }
 ```
 
-Then set `DEV_MODE = false` in `src/background/background.js` and `public/popup.js`, rebuild, and reload the extension.
+Then run `npm run build:prod` and reload the extension.
 
 ## Step 6: Reload Extension
 
@@ -100,26 +75,9 @@ Then set `DEV_MODE = false` in `src/background/background.js` and `public/popup.
 
 ---
 
-## Column Layout (A–N)
+## Columns
 
-The auto-created Google Sheet uses this column layout:
-
-| Col | Field |
-|-----|-------|
-| A | Status |
-| B | Date Applied |
-| C | Company |
-| D | Role |
-| E | Tier |
-| F | Salary Range |
-| G | Location |
-| H | Work Arrangement |
-| I | Source |
-| J | Recruiter |
-| K | Key Details |
-| L | Next Steps |
-| M | Notes |
-| N | URL |
+The extension creates the sheet with the columns in `src/shared/constants.js`. It finds them by their header, so you can move them and add your own. Do not rename or delete them.
 
 ---
 
@@ -138,6 +96,5 @@ The auto-created Google Sheet uses this column layout:
 - The extension ID changed (happens when you reload unpacked extensions)
 - Update the Item ID in Google Cloud Console to match the new ID
 
-### Extension ID changes on every reload
-- This happens if you don't set a fixed extension key in `manifest.json`
-- To pin the ID: add a `"key"` field with your extension's public key (find it in `chrome://extensions/` → Details → Extension ID area, or generate via the Chrome CRX packing tool)
+### Extension ID changes
+- Keep the `"key"` field in `manifest.json`. It fixes the ID.

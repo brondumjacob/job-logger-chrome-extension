@@ -3,7 +3,7 @@
   "name": "Job Application Logger",
   "version": "0.3.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj9m5g7thUYXrwua321HbiLcPAcNy8ovDh5nE9XqUNaGNanOVOCFZAORHh5UrNBug+p3sXc9qrMQ5xkXgARfkXddJ9NdSQWbn9IH0TC3zVTeR2UhF1CUMmW44ZAuj07RrtyFEvDU/enPSe16MpWkjPRVI1S78MbICaz+Wm5vvkGFTmOSMwHLm34cr7ZyP6bGyxZznjTFWVf3jbFo/kWu982TyF+TAgJLU6h8RPVucTHPKzIUhWbjzMP/nvSStK7RAT4xG2J9GTaX/p/jnCzU/jSCBs6s+8P2jyQtfX469eMH4uvC3VctkA+ZqxB5twTszzadewy3GGzOVky0v0t+WiQIDAQAB",
-  "description": "Log job applications to Google Sheets. Reads details from LinkedIn, Indeed, Greenhouse and more, and recruiter emails in Gmail.",
+  "description": "Log job applications to Google Sheets. Reads the details from the job posting or recruiter email you have open.",
   "permissions": [
     "activeTab",
     "scripting",

@@ -1,6 +1,8 @@
 /** The tab the popup was opened on: reading it, and drafts typed over it. */
 
 import { isGmail, parseUrl, postingLink } from '../shared/sites.js';
+import { snapshot } from './form.js';
+import { state } from './state.js';
 
 export async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -26,13 +28,12 @@ export async function readTab({ id, url }) {
   }
 }
 
-const draftKey = (url) => `draft:${url}`;
+const draftKey = () => `draft:${state.tab.url}`;
 
 /** Signing in or clicking away closes the popup, so typing is kept until the browser closes. */
-export async function loadDraft(url) {
-  const key = draftKey(url);
-  return (await chrome.storage.session.get(key))[key] ?? null;
+export async function loadDraft() {
+  return (await chrome.storage.session.get(draftKey()))[draftKey()] ?? null;
 }
 
-export const saveDraft = (url, draft) => chrome.storage.session.set({ [draftKey(url)]: draft });
-export const dropDraft = (url) => chrome.storage.session.remove(draftKey(url));
+export const keepDraft = () => chrome.storage.session.set({ [draftKey()]: { ...snapshot(), picked: state.picked } });
+export const dropDraft = () => chrome.storage.session.remove(draftKey());

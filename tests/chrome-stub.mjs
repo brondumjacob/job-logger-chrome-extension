@@ -11,9 +11,13 @@ function area() {
 }
 
 export function stubChrome({ tokens = ['token-1'] } = {}) {
-  const state = { removed: [], cleared: 0, interactive: 0 };
+  const state = { removed: [], cleared: 0, interactive: 0, badges: [] };
   globalThis.chrome = {
-    storage: { local: area(), sync: area() },
+    storage: { local: area(), sync: area(), session: area() },
+    action: {
+      setBadgeBackgroundColor: async () => {},
+      setBadgeText: async ({ text }) => void state.badges.push(text),
+    },
     identity: {
       getAuthToken: async ({ interactive }) => {
         if (interactive) state.interactive += 1;

@@ -4,6 +4,7 @@ import { ERROR, TRACKER_TITLE } from '../shared/constants.js';
 import { isJobPosting } from '../shared/sites.js';
 import { isSignedIn, signIn, signOut } from './auth.js';
 import { localStore } from './local-store.js';
+import { runSave } from './saves.js';
 import { createSheet, getSheetInfo, sheetsStore } from './sheets.js';
 import { createTracker } from './tracker.js';
 
@@ -27,11 +28,18 @@ const handlers = {
   STATUS: () => account.status(),
   SIGN_IN: () => account.signIn(),
   SIGN_OUT: () => account.signOut(),
-  CREATE_TRACKER: () => account.createSheet(),
   FIND_MATCHES: ({ company, role }) => tracker.findMatches({ company, role }),
   FIND_RECRUITERS: ({ emails }) => tracker.findRecruiters(emails),
-  LOG: ({ data }) => tracker.log(data),
-  UPDATE: ({ rowNumber, data, touched }) => tracker.update({ rowNumber, data, touched }),
+  LOG: ({ data, from, allowDuplicate, newTracker }) => runSave(from, async () => {
+    if (newTracker) await account.createSheet();
+    const { exact } = allowDuplicate ? {} : await tracker.findMatches(data);
+    if (exact) return { duplicate: exact };
+    await tracker.log(data);
+    return { logged: true };
+  }),
+  UPDATE: ({ rowNumber, data, touched, from }) => runSave(from, async () => (
+    { updated: await tracker.update({ rowNumber, data, touched }) }
+  )),
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

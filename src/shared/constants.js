@@ -44,3 +44,7 @@ export const ERROR = {
   OFFLINE: 'offline',
   OTHER: 'other',
 };
+
+/** How a save is going, as kept in session storage. */
+export const SAVE = { PENDING: 'pending', DONE: 'done', FAILED: 'failed' };
+export const saveKey = (url) => `save:${url}`;

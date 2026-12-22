@@ -3,20 +3,24 @@
  * about. Pure text in, plain fields out: no page access, no network.
  */
 
-import { clean, findSalary, findWorkArrangement, normalize, titleCase } from '../shared/text.js';
+import { clean, findSalary, findWorkArrangement, normalize, readable, titleCase } from '../shared/text.js';
 
 const FREE_MAIL = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|proton|protonmail|msn)$/;
+
+/** Hiring software that sends mail for its customers. The address says nothing about the employer. */
+const HIRING_SOFTWARE = /^(lever|greenhouse|greenhouse-mail|ashbyhq|icims|workday|myworkday|smartrecruiters|jobvite|workable|workablemail|bamboohr|successfactors|taleo|gem|breezy|recruitee|teamtailor)$/;
 
 const AGENCIES = [
   'roberthalf', 'michaelpage', 'pagegroup', 'randstad', 'kforce', 'insightglobal', 'lasallenetwork', 'beaconhillstaffing',
   'adecco', 'aerotek', 'teksystems', 'vaco', 'highspring', 'ledgent', 'selbyjennings', 'phaidon', 'parkerlynch',
   'cfstaffing', 'jobot', 'cybercoders', 'hays', 'kellyservices', 'manpower', 'experis', 'accountingprincipals',
   'addisongroup', 'kornferry', 'brilliantstaffing', 'brilliantfs', 'bvassociates', 'larsonmaddox', 'glocap', 'hireart',
+  'lhh', 'beaconhill', 'solomonpage', 'tandymgroup', 'apexsystems', 'collabera', 'mondo', 'harnham', 'creativecircle',
 ];
 
 const AGENCY_WORDS = /staffing|recruit|talent|headhunt|executive ?search|search ?(group|partners|firm|associates)|placement|(?<!re)search$/i;
 const RECRUITER_WORDS = /\b(recruiter|recruiting|recruitment|talent acquisition|talent partner|sourcer|staffing|headhunter|search consultant)\b/i;
-const IN_HOUSE_WORDS = /\b(join (us|our)|here at|we('re| are) (hiring|growing|expanding)|our team is (hiring|growing|looking)|talent acquisition)\b/i;
+const IN_HOUSE_WORDS = /\b(join us|join our (\w+ )?team|here at|(we are|we're|our team is) growing)\b/i;
 const CLIENT_WORDS = /\b(my|our) client\b|\bon behalf of (a|my|our)\b|\bclient of (mine|ours)\b/i;
 
 const REASONS_FOR = [
@@ -43,8 +47,10 @@ const LIKELY = 4;
 
 function domainLabel(address) {
   const parts = (address.split('@')[1] ?? '').toLowerCase().split('.');
-  const label = parts.at(-2) ?? '';
-  return FREE_MAIL.test(label) ? '' : label;
+  // barclays.co.uk is "barclays", not "co".
+  const twoPartEnding = parts.length > 2 && parts.at(-1).length === 2 && /^(co|com|org|net|ac|gov)$/.test(parts.at(-2));
+  const label = parts.at(twoPartEnding ? -3 : -2) ?? '';
+  return FREE_MAIL.test(label) || HIRING_SOFTWARE.test(label) ? '' : label;
 }
 
 /** "northsidesearch" -> "Northside Search", if the email spells it out somewhere. */
@@ -73,14 +79,18 @@ export function describeRecruiter({ name, firm, email }) {
 // ---- what ----
 
 const JOB_NOUN = String.raw`(?:Accountant|Accounting|Analyst|Controller|Comptroller|Manager|Associate|Director|Engineer|Developer|Designer|Administrator|Specialist|Auditor|Coordinator|Consultant|Officer|Architect|Scientist|Strategist|Supervisor|Lead|CFO|VP|Vice President|President|Partner)`;
-const TITLE_WORD = String.raw`(?:[A-Z][\w/&.-]*|of|and|&)`;
+const TITLE_WORD = String.raw`(?:[SJ]r\.|[A-Z][\w/&-]*(?:\.\w+)*|of|and|&)`;
 const SPACE = String.raw`[^\S\n]+`;
 const ROLE = new RegExp(String.raw`(?:${TITLE_WORD}${SPACE}){0,5}${JOB_NOUN}s?\b(?:${SPACE}(?:I{1,3}|IV)\b)?(?:,?${SPACE}(?:of${SPACE})?(?:Fund|Finance|Tax|Accounting|Operations|FP&A|Reporting)\b(?:${SPACE}(?:Accounting|Operations|Reporting)\b)?)?`, 'g');
 const NOT_A_ROLE = /recruit|talent|staffing|search|account (manager|executive)|sourc|client|practice|branch|hiring/i;
 const LEAD_IN = /^(?:(?:re|fwd?|new|exciting|great|urgent|immediate|confidential|opportunity|role|position|job|opening|the|a|an|for|hi|hello|dear|our|and|of|&|hiring|remote|hybrid|chicago)[:\s-]+)+/i;
 
+/** "I am a Senior Manager", "your work as Fund Accountant": someone's current job, not the opening. */
+const CURRENT_JOB = /\b(?:I am|I['’]m|(?:work|worked|working|background|experience|role|time|currently) as)\s+(?:an?\s+|the\s+)?$/i;
+
 function findRole(text) {
-  for (const [match] of text.matchAll(ROLE)) {
+  for (const { 0: match, index } of text.matchAll(ROLE)) {
+    if (CURRENT_JOB.test(text.slice(Math.max(0, index - 40), index))) continue;
     const role = clean(match.replace(LEAD_IN, ''));
     if (role.includes(' ') || /^(Controller|Comptroller|CFO|Accountant|Auditor)$/.test(role)) {
       if (!NOT_A_ROLE.test(role)) return role;
@@ -89,31 +99,55 @@ function findRole(text) {
   return '';
 }
 
-const NAME = String.raw`([A-Z][\w&.'’-]*(?:[^\S\n]+(?:[A-Z][\w&.'’-]*|of|&|and)){0,4})`;
-const COMPANY_IN_BODY = [
-  new RegExp(String.raw`\b(?:[Mm]y|[Oo]ur) client,?[^\S\n]+${NAME}`),
-  new RegExp(String.raw`\b(?:role|position|opportunity|opening|job)[^\S\n]+(?:is[^\S\n]+)?(?:with|at)[^\S\n]+${NAME}`),
+// A full stop ends a name, except in initials such as "J.P. Morgan".
+const NAME_WORD = String.raw`(?:(?:[A-Z]\.)+|St\.|[A-Z][\w&'’-]*(?:\.\w+)*)`;
+const NAME = String.raw`(${NAME_WORD}(?:[^\S\n]+(?:${NAME_WORD}|of|&|and)){0,4})`;
+const OPENING = String.raw`(?:[Rr]ole|[Pp]osition|[Oo]pportunity|[Oo]pening|[Jj]ob)`;
+const DEPARTMENT = String.raw`(?:Accounting|Finance|Tax|Operations|Reporting|FP&A)`;
+const COMPANY_AFTER = [
+  new RegExp(String.raw`\b(?:[Mm]y|[Oo]ur) client,?[^\S\n]+${NAME}`, 'g'),
+  new RegExp(String.raw`\b(?:${OPENING}|${JOB_NOUN}s?|${DEPARTMENT})[^\S\n]+(?:is[^\S\n]+)?(?:with|at|@)[^\S\n]+${NAME}`, 'g'),
 ];
-const COMPANY_IN_SUBJECT = new RegExp(String.raw`(?:\bat|\bwith|@)[^\S\n]+${NAME}`);
-const NOT_A_COMPANY = /^(a|an|the|my|our|your|you|is|has|this|chicago|new york|i|we|top|leading|large|private|growing|global|boutique|january|february|march|april|may|june|july|august|september|october|november|december|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
+const OWN_COMPANY_AFTER = new RegExp(String.raw`\b(?:here|team|us)[^\S\n]+at[^\S\n]+${NAME}`, 'g');
+const NOT_A_COMPANY = /^(a|an|the|my|our|your|you|is|has|this|based|located|chicago|new york|nyc|i|we|top|leading|large|private|growing|global|boutique|big|fortune|series|pe|vc|cpa|mba|hybrid|remote|noon|january|february|march|april|may|june|july|august|september|october|november|december|(mon|tues|wednes|thurs|fri|satur|sun)day)\b|\b(experience|background|schedule|skills|benefits|bonus)$/i;
+/** "NYC hedge fund", "Fortune 500": after a real name comes punctuation or one of these words. */
+const AFTER_A_NAME = /^(?:$|[^\S\n]*[^\w\s]|\s*\n|\s+(?:is|are|has|have|was|will|would|in|for|to|as|on|that|which|who|and|or|with|at|by|from|located|based|seeks|seeking|needs|wants|looking|hiring|recently|just|currently|because|where|their|team)\b|\s+[A-Z])/;
+const ABOUT_THE_READER = /\b(?:your|you are|you were|you['’]re|I am an?|I['’]m an?|I was an?)\b[^.!?\n]*$/i;
 
-function findClient(subject, body, firm) {
-  const candidates = [subject.match(COMPANY_IN_SUBJECT), ...COMPANY_IN_BODY.map((pattern) => body.match(pattern))];
-  for (const match of candidates) {
-    const name = clean(match?.[1]).replace(/[.,]+$/, '').replace(/\s+(and|of|&)$/, '');
-    if (name && !NOT_A_COMPANY.test(name) && normalize(name) !== normalize(firm)) return name;
+function findCompany(text, patterns, { firm, senderName }) {
+  const taken = [firm, senderName, senderName.split(' ')[0]].map(normalize);
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      const name = clean(match[1]).replace(/[,]+$/, '').replace(/\s+(and|of|&)$/, '');
+      const before = text.slice(Math.max(0, match.index - 80), match.index);
+      const rest = text.slice(match.index + match[0].length);
+      const wrong = NOT_A_COMPANY.test(name) || taken.includes(normalize(name)) || AGENCY_WORDS.test(name)
+        || !AFTER_A_NAME.test(rest) || (pattern !== patterns[0] && ABOUT_THE_READER.test(before));
+      if (!wrong) return name;
+    }
   }
   return '';
 }
 
-function findLocation(text) {
-  return clean(text.match(/\b[A-Z][a-z]+(?:[^\S\n][A-Z][a-z]+)?, (?:IL|NY|CA|TX|MA|CT|NJ|FL|GA|PA|WI|IN|MI|OH|MN|CO|WA|NC|VA|DC|MD|AZ|MO|TN)\b/)?.[0]);
+const PLACE = /\b[A-Z][a-z]+(?:[^\S\n][A-Z][a-z]+){0,2}, (?:IL|NY|CA|TX|MA|CT|NJ|FL|GA|PA|WI|IN|MI|OH|MN|CO|WA|NC|VA|DC|MD|AZ|MO|TN)\b/;
+const BEFORE_PLACE = new RegExp(String.raw`^.*\b(?:${JOB_NOUN}|${OPENING}|${DEPARTMENT}|Hybrid|Remote|Office|Location)\s+`);
+
+const findLocation = (text) => clean(text.match(PLACE)?.[0]).replace(BEFORE_PLACE, '');
+
+/** The message without the signature, whose title and address are the recruiter's own. */
+function withoutSignature(body, name) {
+  const names = [name, name.split(' ')[0]].map((part) => part.toLowerCase()).filter(Boolean);
+  const lines = body.split('\n');
+  const end = lines.findLastIndex((line, i) => i > 0 && names.includes(clean(line).replace(/[,.]$/, '').toLowerCase()));
+  return end > 0 ? lines.slice(0, end).join('\n') : body;
 }
 
 /**
  * @param {{senderName: string, senderEmail: string, subject: string, body: string}} email
  */
-export function readRecruiterEmail({ senderName, senderEmail, subject, body }) {
+export function readRecruiterEmail({ senderName, senderEmail, subject: rawSubject, body: rawBody }) {
+  const subject = clean(readable(rawSubject));
+  const body = readable(rawBody);
   const address = clean(senderEmail).toLowerCase();
   // LinkedIn InMail arrives from a shared address, so only the name is theirs.
   const relay = /@(\w+\.)?linkedin\.com$/.test(address) && /inmail|hit-reply|messag/i.test(address);
@@ -122,27 +156,30 @@ export function readRecruiterEmail({ senderName, senderEmail, subject, body }) {
   const label = relay ? '' : domainLabel(address);
   const firm = spellOut(label, body);
   const agency = AGENCIES.includes(label) || [label, firm].some((name) => AGENCY_WORDS.test(name));
-  const role = findRole(subject) || findRole(body);
+  const message = withoutSignature(body, name);
+  const role = findRole(subject) || findRole(message);
 
   const facts = { address, senderName: name, text, agency, relay, role };
   const total = (reasons) => reasons.reduce((sum, [points, applies]) => sum + (applies(facts) ? points : 0), 0);
   const score = total(REASONS_FOR) - total(REASONS_AGAINST);
 
-  const client = findClient(clean(subject), body, firm);
+  const known = { firm, senderName: name };
+  const client = findCompany(subject, COMPANY_AFTER, known) || findCompany(message, COMPANY_AFTER, known);
   // Only call the sender's firm the employer when the email says so. A wrong
   // company in the tracker is worse than a blank one.
-  const inHouse = Boolean(label) && !agency && !CLIENT_WORDS.test(text) && IN_HOUSE_WORDS.test(text);
+  const inHouse = !agency && !relay && !CLIENT_WORDS.test(text) && IN_HOUSE_WORDS.test(text);
+  const own = inHouse ? firm || findCompany(message, [OWN_COMPANY_AFTER], known) : '';
   const email = relay ? '' : address;
   return {
     likely: score >= LIKELY,
     score,
     email,
     name,
-    clientHidden: !client && !inHouse,
+    clientHidden: !client && !own,
     fields: {
-      company: client || (inHouse ? firm : ''),
+      company: client || own,
       role,
-      location: findLocation(text),
+      location: findLocation(`${subject}\n${message}`),
       salary: findSalary(text),
       workArrangement: findWorkArrangement(text),
       recruiter: describeRecruiter({ name: name === address ? '' : name, firm, email }),

@@ -21,7 +21,7 @@ test('a LinkedIn posting is filled in and logged once', async () => {
   assert.equal(await value(popup, 'source'), 'LinkedIn');
   assert.equal(await value(popup, 'url'), LINKEDIN);
   await popup.click('#submit');
-  await expect(popup, '#receipt').toHaveText('Logged Senior Fund Accountant at 3 Bridge Networks.');
+  await expect(popup, '#receipt').toHaveText('Logged Senior Fund Accountant at 3 Bridge Networks as Applied.');
   assert.equal(await popup.locator('#submit').isDisabled(), true);
   await popup.locator('#role').press('Enter');
   await popup.waitForTimeout(200);
@@ -82,7 +82,7 @@ test('a page that cannot be read says so and still works', async () => {
   await popup.fill('#company', 'Acme');
   await popup.fill('#role', 'Analyst');
   await popup.click('#submit');
-  await expect(popup, '#receipt').toHaveText('Logged Analyst at Acme.');
+  await expect(popup, '#receipt').toHaveText('Logged Analyst at Acme as Applied.');
 });
 
 test('an open recruiter email fills the form and is recognised next time', async () => {
@@ -113,5 +113,25 @@ test('the inbox lists recruiters; choosing one fills the form', async () => {
   await popup.click('#undisclosed');
   assert.equal(await value(popup, 'company'), 'Undisclosed');
   await popup.click('#submit');
-  await expect(popup, '#receipt').toHaveText('Logged Senior Fund Accountant at Undisclosed.');
+  await expect(popup, '#receipt').toHaveText('Logged Senior Fund Accountant at Undisclosed as Not Yet Applied.');
+});
+
+test('switching recruiters never mixes what was typed for each', async () => {
+  const { popup } = await extension.openPopup(GMAIL_LIST);
+  const recruiter = popup.locator('.recruiter');
+  await recruiter.nth(0).click();
+  await popup.fill('#company', 'Golub Capital');
+  await popup.fill('#notes', 'Dana said 110k');
+  await recruiter.nth(1).click();
+  assert.equal(await value(popup, 'company'), '');
+  assert.match(await value(popup, 'notes'), /^Email: Controller role/);
+  await recruiter.nth(0).click();
+  assert.equal(await value(popup, 'company'), 'Golub Capital');
+  assert.equal(await value(popup, 'notes'), 'Dana said 110k');
+  await popup.close();
+
+  const again = await extension.openPopup(GMAIL_LIST);
+  await again.popup.locator('.recruiter[aria-pressed="true"]').waitFor();
+  assert.equal(await value(again.popup, 'company'), 'Golub Capital');
+  assert.match(await value(again.popup, 'recruiter'), /^Dana Reyes/);
 });

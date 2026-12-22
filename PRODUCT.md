@@ -10,7 +10,7 @@ web
 
 ## Users
 
-Job seekers actively applying to roles, using the extension in the moment they're already reading a job posting — on LinkedIn, Indeed, Greenhouse, Lever, Workday, or Glassdoor. They open the popup mid-browse, glance at a form that's already mostly filled in, and want to confirm and submit without breaking their scanning flow. The tracker they're logging into is the single source of truth for their job search, so the tool has to feel trustworthy with that data, not just fast.
+Job seekers actively applying to roles, using the extension in the moment they're already reading a job posting — on LinkedIn, Indeed, Greenhouse, Lever, Workday, or Glassdoor — or a recruiter's email in Gmail. They open the popup mid-browse, glance at a form that's already mostly filled in, and want to confirm and submit without breaking their scanning flow. The tracker they're logging into is the single source of truth for their job search, so the tool has to feel trustworthy with that data, not just fast.
 
 ## Product Purpose
 
@@ -35,12 +35,12 @@ The original UI (navy gradient header on slate-gray, generic rounded-corner form
 ## Design Principles
 
 - **Confirm, don't re-enter.** Every interaction should feel like checking pre-filled facts, not filling out a form from scratch — auto-detected fields must be visually distinct from manual ones at a glance.
-- **Never leave a save ambiguous.** Success, duplicate, and failure states must be unmistakable within the 400×400 popup frame — a job seeker mid-application-spree won't scroll back to double-check.
+- **Never leave a save ambiguous.** Success, duplicate, and failure states must be unmistakable within the 400×600 popup — a job seeker mid-application-spree won't scroll back to double-check.
 - **Instrument, not dashboard.** Precision and restraint over decoration; earn every color and every animation.
 - **Respect the one copy of the truth.** Sheet connection status, sync state, and duplicate resolution are trust-critical moments — clarity here outranks visual minimalism.
 
 ## Accessibility & Inclusion
 
-WCAG AA contrast throughout (the current form already uses fairly dark text on white/light-gray, but this should be re-verified against any new palette). Status colors (the 12-state `STATUS_COLORS` map in `src/shared/constants.js`) must not be the only signal — pair with the text label, which the current implementation already does via the `<select>`, so preserve that pattern in any redesign. Respect `prefers-reduced-motion` for toast/modal transitions.
+WCAG 2.2 AA in every state, checked by axe in `e2e/accessibility.e2e.mjs`. Color is never the only signal: badges and messages carry words. Everything works from the keyboard. Respect `prefers-reduced-motion`.
 
 *Defaulted to standard best practice — the specific-needs question went unanswered.*

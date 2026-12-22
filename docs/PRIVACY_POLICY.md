@@ -3,72 +3,70 @@
 
 # Privacy Policy — Job Application Logger
 
-**Effective date:** 2026-07-15
-**Contact:** jacob.t.brondum@gmail.com *(confirm this is the email you want listed publicly — it will appear in the Chrome Web Store listing and the Google OAuth consent screen)*
+**Effective date:** 2026-12-22
+**Contact:** jacob.t.brondum@gmail.com
 
-This document describes what Job Application Logger ("the extension") does with data, verified directly against the extension's source code as of 2026-07-11 — not boilerplate.
+This describes what Job Application Logger ("the extension") does with data. It was checked against the source code of version 0.3.0.
 
 ## What the extension does
 
-Job Application Logger lets you save details about a job posting (company, role, location, salary, status, notes, etc.) to a tracker, either from a form you fill in yourself or auto-detected from the page you're on.
+It lets you save details about a job (company, role, location, salary, recruiter, status, notes) to a spreadsheet in your own Google Drive. You can type the details, or let the extension read them from the job posting or email you have open.
 
-## What data it reads, and when
+## What it reads, and when
 
-The extension only reads job-posting details (job title, company name, location, salary, work arrangement) from pages on these specific sites, and only when you have the extension's popup open on that page:
+**The page you are on, when you open the extension.** Clicking the icon reads the current tab once to fill in the form:
 
-- linkedin.com/jobs
-- indeed.com
-- boards.greenhouse.io / job-boards.greenhouse.io
-- jobs.lever.co
-- *.myworkdayjobs.com
-- glassdoor.com/job-listing
+- **Job postings:** job title, company, location, salary, work arrangement and the page address.
+- **Gmail:** if the tab is Gmail, it reads the message you have open, or the list of messages on screen. It looks for signs that the sender is a recruiter and picks out the sender's name, email address and firm, the subject, the date, and any company, role, location, salary and work arrangement mentioned. The text of the message is examined inside the Gmail page and is not copied out of it, saved or sent anywhere.
 
-This happens locally, in your browser. Nothing is sent anywhere until you click "Log Application."
+The extension does not use the Gmail API, cannot open other messages, and does not read Gmail in the background.
 
-## Where your data goes
+**Page addresses, to mark the icon.** On the supported job boards (LinkedIn, Indeed, Greenhouse, Lever, Workday, Glassdoor), the extension checks the address of the page to show a "+" on its icon when it is a job posting. The address is not stored or sent.
 
-You choose where saved applications are stored, and the extension never has its own server:
+## Where it goes
 
-- **Google Sheets (default):** when you connect your Google account, application data is written directly from your browser to a spreadsheet in **your own Google Drive**, using **your own** Google OAuth authorization. We (the developer) do not have access to this spreadsheet, do not receive a copy of your data, and do not operate any backend server that data passes through.
-- **Local storage (developer/testing mode only):** in this mode, data is written to `chrome.storage.local` and never leaves your browser at all.
+- **Your Google Sheet.** When you press "Log application" or "Update that row", what is in the form is written to a spreadsheet in your own Google Drive, using your own Google authorization. The extension also reads that spreadsheet, to warn you about jobs and recruiters you already have.
+- **Your browser.** What is in the form, and the result of the last save, are kept in memory so that closing the popup does not lose them. They are cleared once the save has been shown, or when you close the browser.
+- **Chrome sync.** The name and address of your tracker spreadsheet are kept in Chrome's synced storage, so your other computers use the same one. If you have Chrome sync on, Google stores this with your account.
 
-The only network requests this extension makes are to `sheets.googleapis.com` — Google's own API, authenticated as you, writing to your own spreadsheet. There is no analytics, telemetry, advertising, or tracking code of any kind in this extension, and no data is sold or shared with any third party.
+The developer has no server and receives nothing. The only address the extension contacts is `sheets.googleapis.com`. Google sign-in is handled by Chrome. There is no analytics, advertising or tracking, and nothing is sold or shared.
+
+A development build, which is not the one in the Chrome Web Store, keeps rows in the browser instead of a Google Sheet.
 
 ## Google API Services User Data Policy
 
-Job Application Logger's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. Specifically:
+The extension's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements:
 
-- We only request the `drive.file` scope, which is limited to the single spreadsheet the extension itself creates in your Drive ("Job Application Tracker") — it cannot see, open, or modify any other file in your Google Drive.
-- We do not use this data for advertising.
-- We do not allow humans to read this data except in direct response to your own actions (e.g., if you contact us for support about a specific issue), or to comply with applicable law.
-- We do not transfer this data to any third party.
+- It asks only for the `drive.file` scope, which covers files the extension itself created: your tracker. It cannot see any other file in your Drive.
+- The data is used only to save and show your job applications. It is not used for advertising, is not transferred to anyone, and is not read by the developer.
 
-## Data protection and security
+## Security
 
-- **Encryption in transit:** every request the extension makes goes directly from your browser to Google's own API endpoint (`sheets.googleapis.com`) over HTTPS/TLS. There is no intermediate server, so your data is never transmitted to, or stored on, any infrastructure we control.
-- **Encryption at rest:** your application data lives in your own Google Sheet and in Google's storage, protected by Google's own at-rest encryption and access controls — the same protection as any file in your Drive.
-- **Credential handling:** the OAuth access token used to write to your sheet is managed entirely by Chrome's built-in `identity` API. We never see, log, or store this token — it is never transmitted to a developer-owned server, because none exists.
-- **Local/testing mode:** in developer/testing mode, data is written only to `chrome.storage.local`, which Chrome encrypts at rest on your device and never syncs off of it.
-- **Least-privilege access:** the `drive.file` scope limits the extension to files it creates itself, so even in the event of a compromised token, exposure is limited to that one spreadsheet rather than your entire Drive.
+- Requests go straight from your browser to Google over HTTPS.
+- The sign-in token is held by Chrome. The extension does not store or log it.
+- Your tracker has the same protection as any other file in your Google Drive.
 
-## Data retention and deletion
+## Keeping and deleting data
 
-Since we never receive or store your data on any server, there is nothing for us to delete on request — deleting rows from your own Google Sheet, or clearing the extension's local storage via Chrome's `chrome://extensions` page, removes it completely. You can revoke the extension's access to your Google account at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+- Delete rows, or the whole spreadsheet, in Google Drive.
+- Remove the extension to clear what it keeps in the browser.
+- "Disconnect Google Sheets" in the extension's settings signs it out on this computer. To withdraw its access completely, use [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
-## Permissions this extension requests, and why
+## Permissions
 
 | Permission | Why |
 |---|---|
-| `activeTab` | Lets the extension read the currently open tab's job-posting details only when you actively use the extension. |
-| `storage` | Stores your settings and (in developer/testing mode) mock application data locally. |
-| `identity` | Lets you sign in with your own Google account to authorize writing to your own Sheet. |
-| Host permissions (LinkedIn, Indeed, Greenhouse, Lever, Workday, Glassdoor) | Lets the extension recognize and read job details on these specific job-posting sites. No other sites are accessed. |
-| Host permission (`sheets.googleapis.com`) | Required to write application data to your Google Sheet. |
+| `activeTab` | Read the current tab when you click the icon, including Gmail. |
+| `scripting` | Run the code that reads that tab. |
+| `storage` | Remember your tracker, whether you disconnected, and unsaved typing. |
+| `identity` | Sign in with your Google account. |
+| Job board sites | Recognize job postings there and read them. |
+| `sheets.googleapis.com` | Save to and read from your tracker. |
 
-## Changes to this policy
+## Changes
 
-If this policy changes, the effective date above will be updated and, for material changes, noted in the extension's Chrome Web Store listing changelog.
+If this policy changes, the date above changes too. Material changes are noted in the Chrome Web Store listing.
 
 ## Source code
 
-This extension is open source: [github.com/brondumjacob/job-logger-chrome-extension](https://github.com/brondumjacob/job-logger-chrome-extension) — the claims above can be verified directly against the code.
+[github.com/brondumjacob/job-logger-chrome-extension](https://github.com/brondumjacob/job-logger-chrome-extension)

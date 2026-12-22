@@ -61,12 +61,13 @@ export function enter(field, value) {
 /** Fill what was found. Anything the user already typed wins. */
 export function autofill(values, { reset = false } = {}) {
   for (const field of FIELDS) {
-    if (touched.has(field) || !(field in values || (reset && field !== 'tier'))) continue;
+    if (touched.has(field) || !(field in values || reset)) continue;
     const input = $(field);
     const value = values[field] ?? '';
-    input.value = value || (DEFAULTS[field] ?? '');
+    const standard = DEFAULTS[field] ?? '';
+    input.value = value || standard;
     const missing = EXPECTED.has(field) ? 'Not found' : '';
-    setBadge(field, value && input.value === value ? 'Auto' : missing);
+    setBadge(field, value && value !== standard && input.value === value ? 'Auto' : missing);
   }
 }
 
@@ -75,7 +76,10 @@ export function readForm() {
   return { ...Object.fromEntries(values), dateApplied: localDate() };
 }
 
+export const snapshot = () => ({ values: readForm(), edited: editedFields() });
+
 export function restoreForm({ values, edited }) {
+  autofill(Object.fromEntries(FIELDS.flatMap((field) => (values[field] ? [[field, values[field]]] : []))));
   for (const field of edited) enter(field, values[field] ?? '');
 }
 

@@ -3,6 +3,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import axe from 'axe-core';
 import { chromium } from 'playwright';
 import { buildExtension } from '../scripts/build.mjs';
 
@@ -71,10 +72,18 @@ export async function openExtension({ prod = false } = {}) {
   };
 }
 
+/** WCAG A and AA problems in the popup as it is now. */
+export async function accessibilityProblems(popup) {
+  // Extension pages forbid injected script tags, so axe is evaluated instead.
+  await popup.evaluate(axe.source);
+  const { violations } = await popup.evaluate(() => globalThis.axe.run({ runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }));
+  return violations.flatMap(({ id, nodes }) => nodes.map((node) => `${id}: ${node.target}`));
+}
+
 /** Replaces Google sign-in and the Sheets API inside the worker with an in-memory sheet. */
 export function fakeGoogle(worker) {
   return worker.evaluate(() => {
-    const google = { signedIn: false, missing: false, rows: null, created: 0 };
+    const google = { signedIn: false, missing: false, offline: false, delay: 0, rows: null, created: 0 };
     globalThis.google = google;
     chrome.identity.getAuthToken = async ({ interactive }) => {
       if (interactive) google.signedIn = true;
@@ -84,6 +93,8 @@ export function fakeGoogle(worker) {
     chrome.identity.clearAllCachedAuthTokens = async () => {};
     const plain = (value) => String(value ?? '').replace(/^'/, '');
     globalThis.fetch = async (url, { method, body }) => {
+      await new Promise((resolve) => { setTimeout(resolve, google.delay); });
+      if (google.offline && method === 'POST') throw new TypeError('Failed to fetch');
       const data = body && JSON.parse(body);
       const reply = (json, status = 200) => new Response(JSON.stringify(json), { status });
       if (method === 'POST' && url.endsWith('/spreadsheets')) {

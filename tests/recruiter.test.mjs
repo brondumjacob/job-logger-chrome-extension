@@ -118,3 +118,61 @@ for (const [subject, role] of ROLES) {
 test('empty email does not throw', () => {
   assert.equal(readRecruiterEmail({ senderName: '', senderEmail: '', subject: '', body: '' }).likely, false);
 });
+
+const read = (changes) => readRecruiterEmail({ ...AGENCY, subject: 'Senior Accountant opportunity', ...changes }).fields;
+
+const COMPANIES = [
+  ['My client, Fortune 500 manufacturer, is hiring.', ''],
+  ['A role with NYC hedge fund.', ''],
+  ['A position at Series B startup Foo.', ''],
+  ['My client, Based in Chicago, seeks an accountant.', ''],
+  ['A role here at Northside Search.', ''],
+  ['My client Citadel Securities. We need CPAs.', 'Citadel Securities'],
+  ['My client J.P. Morgan is hiring.', 'J.P. Morgan'],
+  ['The role is at Golub Capital. They want CPAs.', 'Golub Capital'],
+];
+for (const [body, company] of COMPANIES) {
+  test(`company in "${body}"`, () => assert.equal(read({ body }).company, company));
+}
+
+const SUBJECTS = [
+  ['Quick call with Jacob - Senior Accountant role', ''],
+  ['Senior Accountant role - call at Noon?', ''],
+  ['Fund Accountant with CPA', ''],
+  ['Your background as Senior Analyst at Morgan Stanley', ''],
+  ['Senior Accountant @ Golub Capital | $120k', 'Golub Capital'],
+];
+for (const [subject, company] of SUBJECTS) {
+  test(`company in subject "${subject}"`, () => assert.equal(read({ subject, body: 'My client is hiring.' }).company, company));
+}
+
+const HIRING = 'Join our team at Ramp. Your experience looks great.\nJane\nTalent Acquisition';
+const SENDERS = [
+  ['jane@barclays.co.uk', HIRING.replace('Ramp', 'Barclays'), 'Barclays'],
+  ['jane@hire.lever.co', HIRING, 'Ramp'],
+  ['jane@us.greenhouse-mail.io', 'Join our team. Your experience looks great.', ''],
+  ['jane@unlisted.com', 'A PE firm is hiring. Your experience looks great.\nJane\nTalent Acquisition Consultant', ''],
+];
+for (const [senderEmail, body, company] of SENDERS) {
+  test(`employer of ${senderEmail}`, () => assert.equal(read({ senderName: 'Jane Doe', senderEmail, body }).company, company));
+}
+
+test("the recruiter's own title, address and current jobs are not the opening", () => {
+  const subject = 'Opportunity';
+  assert.equal(read({ subject, body: 'I am a Senior Manager at Northside. My client needs a Senior Accountant.' }).role, 'Senior Accountant');
+  assert.equal(read({ subject, body: 'I saw your work as Fund Accountant at Citco. I need a Controller.' }).role, 'Controller');
+  assert.equal(read({ subject, body: 'Do you have your CPA. Senior Accountant needed' }).role, 'Senior Accountant');
+  assert.equal(read({ body: 'My client is in Boston.\nDana\nNorthside Search\n1 Wacker Dr, Chicago, IL' }).location, '');
+});
+
+test('places and work arrangements are read whole', () => {
+  const { location, workArrangement } = read({ body: 'A role in New York City, NY. This is not a remote role; on-site 5 days.' });
+  assert.equal(location, 'New York City, NY');
+  assert.equal(workArrangement, 'On-site');
+});
+
+test('a hostile email cannot stall the page', () => {
+  const start = performance.now();
+  for (const body of ['A'.repeat(1e5), `$${'1'.repeat(1e5)}`, 'Senior Fund Of '.repeat(1e4), 'A \n'.repeat(5e4)]) read({ body });
+  assert.ok(performance.now() - start < 1000);
+});

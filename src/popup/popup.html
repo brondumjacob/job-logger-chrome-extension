@@ -31,7 +31,7 @@
 
   <main>
     <section class="panel" id="settings" aria-label="Settings" hidden>
-      <p id="account"></p>
+      <p id="account" role="status"></p>
       <button class="secondary" id="gmail-search" type="button">Search Gmail for recruiters</button>
       <button class="danger" id="disconnect" type="button">Disconnect Google Sheets</button>
     </section>
@@ -48,8 +48,8 @@
 
     <section id="recruiters" aria-labelledby="recruiters-title" hidden>
       <h2 id="recruiters-title">Likely recruiters in this view</h2>
-      <ul id="recruiter-list"></ul>
       <p class="hint" id="recruiter-hint"></p>
+      <ul id="recruiter-list"></ul>
       <button class="secondary" id="recruiter-search" type="button">Search all mail for recruiters</button>
     </section>
 
@@ -64,7 +64,7 @@
           <p class="field-error" id="company-error" hidden></p>
         </div>
         <div class="field">
-          <label for="tier">Tier</label>
+          <label for="tier">Priority tier</label>
           <select id="tier" name="tier"></select>
         </div>
       </div>
@@ -133,7 +133,7 @@
   <dialog id="duplicate" aria-labelledby="duplicate-title">
     <h2 id="duplicate-title">Already in your tracker</h2>
     <p id="duplicate-text"></p>
-    <p class="hint">Updating fills the blanks and saves what you changed here. The original date stays.</p>
+    <p class="hint">Updating keeps this row. It adds your notes below the ones there, saves the other fields you changed and fills in blanks.</p>
     <button class="primary" id="duplicate-update" type="button">Update that row</button>
     <button class="secondary" id="duplicate-new" type="button">Log as a new row</button>
     <button class="quiet" id="duplicate-cancel" type="button">Cancel</button>

@@ -50,3 +50,6 @@ job-application-logger-cws.zip
 /Extensions*.html
 keys/*
 !keys/extension-id.txt
+
+.plumb/state/
+.plumb/evidence/

@@ -30,13 +30,24 @@ const RANGE = new RegExp(
 );
 const SINGLE = new RegExp(String.raw`(?:${MONEY})(?:${PERIOD})`, 'i');
 
+const LONGEST_TEXT = 30_000;
+const LONGEST_WORD = 80;
+
+/** Pages and emails are untrusted: drop runs that could stall the patterns that read them. */
+export const readable = (text) =>
+  String(text ?? '').slice(0, LONGEST_TEXT).replace(/\S+/g, (word) => (word.length > LONGEST_WORD ? '' : word));
+
 /** Find pay in free text: a range, or one amount with a period such as "per year". */
 export function findSalary(text) {
-  const match = text.match(RANGE) ?? text.match(SINGLE);
+  const safe = readable(text);
+  const match = safe.match(RANGE) ?? safe.match(SINGLE);
   return match ? clean(match[0]) : '';
 }
 
-export function findWorkArrangement(text) {
+const NOT_REMOTE = /\b(?:not|no|isn['’]t|non)[\s-]+(?:\w+\s+){0,3}remote\b/gi;
+
+export function findWorkArrangement(source) {
+  const text = source.replace(NOT_REMOTE, ' ');
   if (/\bhybrid\b/i.test(text)) return 'Hybrid';
   if (/\b(?:fully |100% )?remote\b/i.test(text)) return 'Remote';
   if (/\bon-?\s?site\b/i.test(text)) return 'On-site';
