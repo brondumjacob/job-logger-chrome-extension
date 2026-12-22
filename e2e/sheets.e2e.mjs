@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { expect } from './expect.mjs';
-import { LINKEDIN, fakeGoogle, openExtension } from './harness.mjs';
+import { COMPANY_SITE, GMAIL_LIST, LINKEDIN, fakeGoogle, openExtension } from './harness.mjs';
 
 let extension;
 before(async () => {
@@ -91,4 +91,36 @@ test('production: slow and broken connections never lose or double a save', asyn
   await after.click('#submit');
   await expect(after, '#receipt').toHaveText('Logged Offline');
   assert.equal((await saved('Offline')).length, 1);
+});
+
+test('production: signing in checks for the company already typed', async () => {
+  await set({ signedIn: false });
+  const { popup } = await extension.openPopup(LINKEDIN);
+  await popup.locator('#sign-in').waitFor();
+  await expect(popup, '#company').toHaveValue(COMPANY);
+  assert.equal(await popup.innerText('#company-note'), '');
+  await popup.click('#google');
+  await expect(popup, '#company-note').toHaveText(COMPANY);
+});
+
+test('production: a save that fails after moving on is shown on the next page', async () => {
+  await set({ delay: 300, offline: true });
+  const popup = await ready('Moved On');
+  await popup.click('#submit');
+  await popup.close();
+  await extension.worker.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 1200); }));
+  await set({ delay: 0, offline: false });
+
+  const next = (await extension.openPopup(COMPANY_SITE)).popup;
+  await expect(next, '#alert').toHaveText(`Not saved: Moved On at ${COMPANY}.`);
+  assert.equal(await next.locator('#alert-action').innerText(), 'Go back to it');
+  const back = (await extension.openPopup(LINKEDIN)).popup;
+  await expect(back, '#role').toHaveValue('Moved On');
+});
+
+test('production: the recruiter list does not wait for Google', async () => {
+  await set({ delay: 1500 });
+  const { popup } = await extension.openPopup(GMAIL_LIST);
+  await popup.locator('.recruiter').first().waitFor({ timeout: 1200 });
+  await set({ delay: 0 });
 });

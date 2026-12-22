@@ -125,11 +125,11 @@ A single warm terracotta accent, a green "confirmed" family that spans auto-dete
 
 ### Tertiary
 - **Warning Gold, deep** (#6d4400) / **tint** (#fcedcd) / **border** (#d4a73e): The scrape-failure and auth-required banners, and the DEV-mode badge (recolored from an unrelated bright yellow into this same family — it's a caution signal, not a random highlight).
-- **Error Red, deep** (#a50013) / **tint** (#ffe6e3) / **border** (#f97770): The error banner, the required-field asterisk, and the destructive Disconnect button.
+- **Error Red, deep** (#a50013) / **tint** (#ffe6e3) / **border** (#f97770): The error banner, field errors, and the destructive Disconnect button.
 
 ### Neutral
 - **White** (#ffffff): Popup body background — pure white, not a tinted "warm AI cream"; the warmth lives in the brand colors and typography, not the ground.
-- **Warm Surface** (#faf3f1): Settings panel and sticky-footer background — bg pulled very slightly toward the terracotta hue (chroma 0.008), just enough for subconscious cohesion.
+- **Warm Surface** (#faf3f1): Settings panel and quiet notes background — bg pulled very slightly toward the terracotta hue (chroma 0.008), just enough for subconscious cohesion.
 - **Warm Border** (#dfd5d1): Dividers and panel edges.
 - **Control Border** (#978680): Edges of inputs, selects and secondary buttons. At least 3:1 on both grounds, so a field can be seen as a field.
 - **Ink** (#211815): Primary text.
@@ -172,7 +172,7 @@ Flat by default. Only the duplicate dialog casts a shadow.
 - **Shape:** Unchanged radii — 8px primary/full-width, 7px modal actions, 6px danger, 4px icon-only.
 - **Primary:** Flat terracotta fill (`#ba501c`), white text — no longer a gradient. Hover swaps to the deeper terracotta (`#983000`).
 - **Secondary (modal "Log Anyway"):** White fill, soft-ink text, warm-border outline — unchanged structure, recolored tokens.
-- **Danger (Disconnect):** White fill, error-deep text, error-border outline; hover fills with the error tint. Disabled (nothing connected) drops to 50% opacity — a real disabled state now, not just a visual convention.
+- **Danger (Disconnect):** White fill, error-deep text, error-border outline; hover fills with the error tint. It is hidden when nothing is connected. Any disabled button drops to 60% opacity.
 - **Ghost (Cancel, icon buttons):** Muted text at rest, ink-soft on hover; icon-btn hover picks up a faint ink-tinted background instead of the old white-on-navy overlay.
 
 ### Messages

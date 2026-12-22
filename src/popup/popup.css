@@ -68,7 +68,7 @@ footer { padding: 10px 16px 14px; border-top: 1px solid var(--border); }
 .field.wide { flex: 2.4; }
 .row { display: flex; gap: 10px; }
 label { display: inline-block; margin-bottom: 3px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
-.optional { color: var(--muted); font-weight: 400; }
+.required { color: var(--muted); font-weight: 400; }
 
 input, select, textarea {
   display: block;
@@ -103,6 +103,7 @@ input[aria-invalid='true'] { border-color: var(--error); }
 .panel, .note, .alert, .receipt { padding: 9px 12px; border-radius: 8px; }
 .panel { display: grid; gap: 10px; margin-bottom: 14px; border: 1px solid var(--border); background: var(--surface); }
 .note { margin-bottom: 10px; background: var(--warning-tint); color: var(--warning); }
+.note:empty { padding: 0; margin: 0; }
 .note.info { background: var(--surface); color: var(--ink-soft); }
 .alert { margin-bottom: 10px; background: var(--error-tint); color: var(--error); }
 .receipt { margin-bottom: 10px; background: var(--success-tint); color: var(--success); font-weight: 600; }

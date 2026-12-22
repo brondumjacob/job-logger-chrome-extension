@@ -1,23 +1,24 @@
 /** Starts the popup: reads the open tab, fills the form and wires the controls. */
 
+import { UNNAMED_COMPANY } from '../shared/constants.js';
 import { disconnect, refreshAccount, signIn } from './account.js';
 import { $ } from './dom.js';
 import { autofill, enter, restoreForm, setUpForm } from './form.js';
 import { readyToSave, showError, showNote } from './messages.js';
 import { activeTab, keepDraft, loadDraft, readTab } from './page.js';
-import { searchGmail, showOpenEmail, showRecruiterList } from './recruiters.js';
-import { lastSave, resumeSave, submit } from './saving.js';
+import { offerUndisclosed, searchGmail, showOpenEmail, showRecruiterList } from './recruiters.js';
+import { lastSave, resumeSave, showProblemElsewhere, submit } from './saving.js';
 import { state } from './state.js';
 import { checkCompany } from './tracked.js';
 
 function onEdit() {
+  offerUndisclosed();
   readyToSave();
   keepDraft();
 }
 
 function useUndisclosed() {
-  enter('company', 'Undisclosed');
-  $('undisclosed').hidden = true;
+  enter('company', UNNAMED_COMPANY);
   onEdit();
   $('role').focus();
 }
@@ -25,6 +26,7 @@ function useUndisclosed() {
 function toggleSettings() {
   $('settings').hidden = !$('settings').hidden;
   $('settings-toggle').setAttribute('aria-expanded', String(!$('settings').hidden));
+  $('settings').scrollIntoView({ block: 'nearest' });
 }
 
 async function showPage(page) {
@@ -32,7 +34,7 @@ async function showPage(page) {
   if (page.kind === 'blocked') showNote('This page could not be read. Fill in the details yourself.', { info: true });
   if (page.kind === 'posting' && !page.certain) showNote('This may not be a job posting. Check the details.', { info: true });
   if (page.view === 'message') await showOpenEmail(page.message);
-  if (page.view === 'list') await showRecruiterList(page);
+  if (page.view === 'list') showRecruiterList(page);
 }
 
 function setUpControls() {
@@ -57,8 +59,12 @@ async function start() {
     restoreForm(typed);
   }
   await showPage(page);
-  if (previous) await resumeSave(previous);
-  else await checkCompany();
+  if (previous) {
+    await resumeSave(previous);
+  } else {
+    await showProblemElsewhere();
+    await checkCompany();
+  }
 }
 
 start().catch((err) => showError(`Something went wrong while opening: ${err.message}`));

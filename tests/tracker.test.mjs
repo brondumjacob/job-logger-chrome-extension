@@ -53,12 +53,13 @@ test('recruiters are found by address', async () => {
 
 test('update fills blanks, saves edits and leaves the rest', async () => {
   await tracker.log({ ...JOB, status: 'Interviewing', dateApplied: '2026-01-02', notes: 'first' });
-  const changed = await tracker.update({
+  const { updated, status } = await tracker.update({
     rowNumber: 2,
     data: { ...JOB, status: 'Applied', tier: 'Tier 1', salary: '$1', location: 'Chicago, IL', notes: 'second', dateApplied: '2026-12-22', nextSteps: '' },
     touched: ['tier', 'notes', 'nextSteps'],
   });
-  assert.deepEqual(changed.sort(), ['location', 'notes', 'tier']);
+  assert.equal(status, 'Interviewing');
+  assert.deepEqual(updated.sort(), ['location', 'notes', 'tier']);
   const row = await read();
   assert.equal(row.status, 'Interviewing');
   assert.equal(row.dateApplied, '2026-01-02');
@@ -92,4 +93,37 @@ test('moved and added columns are followed; missing ones are refused', async () 
   assert.equal(appended[0][header.indexOf('Company')], 'Golub Capital');
   await assert.rejects(createTracker({ readRows: async () => [['Company']] }).log(JOB), { code: 'layout' });
   await assert.rejects(createTracker({ readRows: async () => [] }).log(JOB), { code: 'layout' });
+});
+
+test('applying to a lead moves its status and date on', async () => {
+  await tracker.log({ ...JOB, status: 'Not Yet Applied', dateApplied: '2026-12-01' });
+  const { updated, status } = await tracker.update({ rowNumber: 2, data: { ...JOB, status: 'Applied', dateApplied: '2026-12-22' } });
+  assert.deepEqual(updated, ['status', 'dateApplied']);
+  assert.equal(status, 'Applied');
+  const row = await read();
+  assert.deepEqual([row.status, row.dateApplied], ['Applied', '2026-12-22']);
+  // A later recruiter email about the same job must not move it back.
+  const later = await tracker.update({ rowNumber: 2, data: { ...JOB, status: 'Not Yet Applied' } });
+  assert.deepEqual(later, { updated: [], status: 'Applied' });
+});
+
+test('notes read from the page fill a blank, but are not added to notes', async () => {
+  await tracker.log(JOB);
+  const update = (notes) => tracker.update({ rowNumber: 2, data: { ...JOB, notes } });
+  await update('Email: Fund Accountant');
+  await update('Email: another');
+  assert.equal((await read()).notes, 'Email: Fund Accountant');
+});
+
+test('two recruiters who hide their client are two jobs', async () => {
+  const hidden = { ...JOB, company: 'Undisclosed' };
+  await tracker.log(hidden);
+  const other = await tracker.findMatches({ ...hidden, recruiter: 'Lee Park (lee@other.com)' });
+  assert.deepEqual(other, { exact: null, sameCompany: [] });
+  assert.equal((await tracker.findMatches(hidden)).exact.rowNumber, 2);
+});
+
+test('a blank first column is refused, because Google would shift the row', async () => {
+  const store = { readRows: async () => [['', ...COLUMNS.map((column) => column.header)]], appendRow: assert.fail };
+  await assert.rejects(createTracker(store).log(JOB), { code: 'layout', message: /Column A/ });
 });

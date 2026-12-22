@@ -91,6 +91,10 @@ const NOT_RECRUITERS = {
   friend: ['Alex', 'alex@gmail.com', 'Dinner on Friday', 'Are you available at 7?'],
   newsletter: ['Morning Brew', 'crew@morningbrew.com', 'The role of rates', 'View in browser. Markets rallied.'],
   store: ['Target', 'marketing@target.com', 'A great opportunity: 20% off', 'Sale ends Sunday'],
+  rejection: ['Citadel Recruiting', 'recruiting@citadel.com', 'Your application', 'Thank you for your time. We have decided to move forward with other candidates for the Fund Accountant role.'],
+  'polite rejection': ['Dana Reyes', 'dana@northsidesearch.com', 'Controller role', 'Unfortunately my client is not moving forward. I will keep your resume.'],
+  'ZipRecruiter alert': ['ZipRecruiter', 'phil@ziprecruiter.com', 'Fund Accountant opening at Acme', 'Your profile matches this role. Apply now.'],
+  lawyer: ['Pat Stone', 'pat@stonelaw.com', 'Settlement', 'Our client rejects your position. Opposing counsel will respond.'],
   colleague: ['Jo Kim', 'jo@acme.com', 'Q3 report', 'The Finance Manager needs your numbers by noon. Quick call?'],
 };
 
@@ -175,4 +179,20 @@ test('a hostile email cannot stall the page', () => {
   const start = performance.now();
   for (const body of ['A'.repeat(1e5), `$${'1'.repeat(1e5)}`, 'Senior Fund Of '.repeat(1e4), 'A \n'.repeat(5e4)]) read({ body });
   assert.ok(performance.now() - start < 1000);
+});
+
+test('less usual recruiter wording is recognised', () => {
+  const from = (changes) => readRecruiterEmail({ ...AGENCY, subject: 'Hello', ...changes });
+  const retained = from({ senderEmail: 'kim@brightpath.com', body: 'Guggenheim Partners has retained us to find a Controller.' });
+  assert.deepEqual([retained.likely, retained.fields.company], [true, 'Guggenheim Partners']);
+  const interview = from({ senderEmail: 'kim@ramp.com', body: 'We would like to schedule an interview for the Controller role.' });
+  assert.equal(interview.likely, true);
+});
+
+test('an in-house team is the employer, whichever way it is said', () => {
+  for (const body of [
+    "I'm on the recruiting team at Stripe and we have a Controller opening. Your background fits.",
+    "I'm a recruiter. We're hiring a Controller at Stripe.",
+    'I am a recruiter. There is a Controller role on our finance team.',
+  ]) assert.equal(read({ senderName: 'Jane Doe', senderEmail: 'jane@stripe.com', body }).company, 'Stripe', body);
 });

@@ -3,7 +3,7 @@
  * writeCells, so development and Google Sheets behave the same.
  */
 
-import { COLUMNS, DEFAULTS, ERROR } from '../shared/constants.js';
+import { COLUMNS, DEFAULTS, ERROR, LEAD_STATUS, UNNAMED_COMPANY } from '../shared/constants.js';
 import { clean, localDate, normalize } from '../shared/text.js';
 
 export class TrackerError extends Error {
@@ -35,16 +35,20 @@ function readEntries([headerRow = [], ...rows]) {
     rowNumber: i + 2,
     ...Object.fromEntries(Object.entries(columns).map(([key, index]) => [key, String(row[index] ?? '').trim()])),
   }));
-  return { columns, entries, width: headerRow.length };
+  return { columns, entries, width: headerRow.length, startsBlank: !clean(headerRow[0]) };
 }
 
-const sameCompany = (a, b) => normalize(a.company) === normalize(b.company);
-const sameJob = (a, b) => sameCompany(a, b) && normalize(a.role) === normalize(b.role);
 const emailIn = (text) => text.toLowerCase().match(/[\w.+-]+@[\w.-]+\w/)?.[0] ?? '';
+const recruiterOf = ({ recruiter = '' }) => emailIn(recruiter) || normalize(recruiter);
+
+/** Two recruiters who both hide their client are not known to have the same one. */
+const sameCompany = (a, b) => normalize(a.company) === normalize(b.company)
+  && (normalize(a.company) !== normalize(UNNAMED_COMPANY) || recruiterOf(a) === recruiterOf(b));
+const sameJob = (a, b) => sameCompany(a, b) && normalize(a.role) === normalize(b.role);
 
 function mergeNotes(existing, incoming, { touched, link }) {
   const notes = [];
-  if (incoming.notes && touched.has('notes') && !existing.notes.includes(incoming.notes)) {
+  if (incoming.notes && (touched.has('notes') || !existing.notes) && !existing.notes.includes(incoming.notes)) {
     notes.push(incoming.notes);
   }
   // Two recruiters on one job is exactly what a candidate needs to see later.
@@ -63,12 +67,11 @@ export function createTracker(store) {
   }
 
   return {
-    async findMatches({ company, role }) {
-      if (!normalize(company)) return { exact: null, sameCompany: [] };
+    async findMatches(target) {
+      if (!normalize(target.company)) return { exact: null, sameCompany: [] };
       const { entries } = await load();
-      const target = { company, role };
       const atCompany = entries.filter((entry) => sameCompany(entry, target));
-      const exact = normalize(role) ? atCompany.filter((entry) => sameJob(entry, target)) : [];
+      const exact = normalize(target.role) ? atCompany.filter((entry) => sameJob(entry, target)) : [];
       return {
         exact: exact.at(-1) ?? null,
         sameCompany: atCompany.filter((entry) => !exact.includes(entry)),
@@ -85,7 +88,11 @@ export function createTracker(store) {
     },
 
     async log(data) {
-      const { columns, width } = await load();
+      const { columns, width, startsBlank } = await load();
+      if (startsBlank) {
+        // Google starts new rows at the first column with a heading, which would shift every cell.
+        throw new TrackerError(ERROR.LAYOUT, 'Column A of your tracker has no heading. Add one or delete the column, then try again.');
+      }
       const entry = { ...DEFAULTS, dateApplied: localDate(), ...data };
       if (!clean(entry.company) || !clean(entry.role)) {
         throw new TrackerError(ERROR.OTHER, 'A company and a role are needed.');
@@ -96,8 +103,10 @@ export function createTracker(store) {
     },
 
     /**
-     * Fill blanks and save what the user edited. Everything else in the row,
-     * including the original date, stays as it is.
+     * Fill blanks and save what the user edited. Everything else in the row
+     * stays as it is, except that a lead the user has now applied to moves on
+     * to the new status and date.
+     * @returns {Promise<{updated: string[], status: string}>} what changed, and the row's status now
      */
     async update({ rowNumber, data, touched = [] }) {
       const { columns, entries } = await load();
@@ -112,13 +121,17 @@ export function createTracker(store) {
         const wanted = value && (edited.has(key) || !existing[key]);
         if (!KEEP_ON_UPDATE.has(key) && wanted && value !== existing[key]) changes[key] = value;
       }
+      if (normalize(existing.status) === normalize(LEAD_STATUS) && data.status && data.status !== existing.status) {
+        changes.status = data.status;
+        changes.dateApplied = data.dateApplied ?? localDate();
+      }
       const notes = mergeNotes(existing, data, { touched: edited, link: data.url });
       if (notes) changes.notes = notes;
       if (Object.keys(changes).length) {
         const cells = Object.entries(changes).map(([key, value]) => ({ column: columns[key], value }));
         await store.writeCells(rowNumber, cells);
       }
-      return Object.keys(changes);
+      return { updated: Object.keys(changes), status: changes.status ?? existing.status };
     },
   };
 }

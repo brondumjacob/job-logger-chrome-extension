@@ -4,7 +4,7 @@
  * Pure: takes a document and its URL, returns plain fields.
  */
 
-import { clean, findSalary, findWorkArrangement, hostMatches, titleCase } from '../shared/text.js';
+import { clean, findSalary, findWorkArrangement, hostMatches, plain, titleCase } from '../shared/text.js';
 
 function firstText(doc, selectors) {
   for (const selector of selectors) {
@@ -42,8 +42,8 @@ function findStructuredPosting(doc) {
 
 function structuredLocation({ jobLocation }) {
   const address = [jobLocation].flat()[0]?.address;
-  if (typeof address === 'string') return clean(address);
-  return [address?.addressLocality, address?.addressRegion].map(clean).filter(Boolean).join(', ');
+  if (typeof address === 'string') return plain(address);
+  return [address?.addressLocality, address?.addressRegion].map(plain).filter(Boolean).join(', ');
 }
 
 function structuredSalary({ baseSalary }) {
@@ -59,8 +59,8 @@ function readStructured(posting) {
   if (!posting) return {};
   const organization = posting.hiringOrganization;
   return {
-    role: clean(posting.title),
-    company: clean(typeof organization === 'string' ? organization : organization?.name),
+    role: plain(posting.title),
+    company: plain(typeof organization === 'string' ? organization : organization?.name),
     location: structuredLocation(posting),
     salary: structuredSalary(posting),
     workArrangement: posting.jobLocationType === 'TELECOMMUTE' ? 'Remote' : '',
@@ -121,13 +121,18 @@ function readLinkedIn(doc) {
 
 // ---- other boards ----
 
-const readIndeed = (doc) => ({
-  role: firstText(doc, ['[data-testid="jobsearch-JobInfoHeader-title"]', '.jobsearch-JobInfoHeader-title'])
-    .replace(/ - job post$/i, ''),
-  company: firstText(doc, ['[data-testid="inlineHeader-companyName"]']),
-  location: firstText(doc, ['[data-testid="job-location"]', '[data-testid="inlineHeader-companyLocation"]']),
-  salary: findSalary(firstText(doc, ['#salaryInfoAndJobType', '.salary-snippet'])),
-});
+/** Indeed writes "Hybrid work in Chicago, IL 60601". */
+function readIndeed(doc) {
+  const place = firstText(doc, ['[data-testid="job-location"]', '[data-testid="inlineHeader-companyLocation"]']);
+  return {
+    role: firstText(doc, ['[data-testid="jobsearch-JobInfoHeader-title"]', '.jobsearch-JobInfoHeader-title'])
+      .replace(/ - job post$/i, ''),
+    company: firstText(doc, ['[data-testid="inlineHeader-companyName"]']),
+    location: place.replace(/^(?:hybrid|remote|on-?site)(?: work)? in /i, '').replace(/ \d{5}(?:-\d{4})?$/, ''),
+    salary: findSalary(firstText(doc, ['#salaryInfoAndJobType', '.salary-snippet'])),
+    workArrangement: findWorkArrangement(place),
+  };
+}
 
 const readGreenhouse = (doc, url) => ({
   role: firstText(doc, ['.job__title h1', '.app-title', 'h1.heading', '.job-title']),

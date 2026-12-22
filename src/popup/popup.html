@@ -53,14 +53,14 @@
       <button class="secondary" id="recruiter-search" type="button">Search all mail for recruiters</button>
     </section>
 
-    <p class="note" id="page-note" role="status" hidden></p>
+    <p class="note" id="page-note" role="status"></p>
     <button class="link" id="use-anyway" type="button" hidden>Fill in from it anyway</button>
 
     <form id="job" novalidate>
       <div class="row">
         <div class="field wide">
-          <label for="company">Company <span class="optional">required</span></label> <span class="badge" id="company-badge" hidden></span>
-          <input type="text" id="company" name="company" autocomplete="off" required aria-describedby="company-badge company-error">
+          <label for="company">Company <span class="required">required</span></label> <span class="badge" id="company-badge" hidden></span>
+          <input type="text" id="company" name="company" autocomplete="off" required aria-describedby="company-badge company-error company-note">
           <p class="field-error" id="company-error" hidden></p>
         </div>
         <div class="field">
@@ -68,10 +68,10 @@
           <select id="tier" name="tier"></select>
         </div>
       </div>
-      <p class="note" id="company-note" hidden></p>
+      <p class="note" id="company-note" role="status"></p>
       <button class="link" id="undisclosed" type="button" hidden>Client not named? Use “Undisclosed”</button>
         <div class="field">
-          <label for="role">Role <span class="optional">required</span></label> <span class="badge" id="role-badge" hidden></span>
+          <label for="role">Role <span class="required">required</span></label> <span class="badge" id="role-badge" hidden></span>
           <input type="text" id="role" name="role" autocomplete="off" required aria-describedby="role-badge role-error">
           <p class="field-error" id="role-error" hidden></p>
         </div>
@@ -126,14 +126,14 @@
 
   <footer>
     <div class="alert" id="alert" role="alert" hidden><span id="alert-text"></span> <button class="link" id="alert-action" type="button" hidden></button></div>
-    <div class="receipt" id="receipt" role="status"><span id="receipt-text"></span> <a id="receipt-link" target="_blank" rel="noopener noreferrer" hidden>Open tracker</a></div>
+    <div class="receipt" id="receipt" role="status" tabindex="-1"><span id="receipt-text"></span> <a id="receipt-link" target="_blank" rel="noopener noreferrer" hidden>Open tracker</a></div>
     <button class="primary" id="submit" type="submit" form="job">Log application</button>
   </footer>
 
-  <dialog id="duplicate" aria-labelledby="duplicate-title">
+  <dialog id="duplicate" aria-labelledby="duplicate-title" aria-describedby="duplicate-text duplicate-hint">
     <h2 id="duplicate-title">Already in your tracker</h2>
     <p id="duplicate-text"></p>
-    <p class="hint">Updating keeps this row. It adds your notes below the ones there, saves the other fields you changed and fills in blanks.</p>
+    <p class="hint" id="duplicate-hint">Updating keeps this row. It adds your notes below the ones there, saves the other fields you changed and fills in blanks. If you had not applied yet, the status and date are updated too.</p>
     <button class="primary" id="duplicate-update" type="button">Update that row</button>
     <button class="secondary" id="duplicate-new" type="button">Log as a new row</button>
     <button class="quiet" id="duplicate-cancel" type="button">Cancel</button>

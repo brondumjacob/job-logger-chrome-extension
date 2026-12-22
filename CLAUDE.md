@@ -23,7 +23,8 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 | Production build | `npm run build:prod` |
 | Store package | `npm run package:cws` |
 | Lint, unit and browser tests | `npm run check` |
-| Coverage, at least 90% of lines | `npm run coverage` |
+| Coverage, at least 90% of lines outside `src/popup/`, which the browser tests cover | `npm run coverage` |
+| New homepage and store picture | `npm run screenshot` |
 
 ## Key Paths
 | Path | What |
@@ -34,6 +35,7 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 | `src/background/auth.js` | Google sign-in through `chrome.identity` |
 | `src/page/job-boards.js`, `gmail.js`, `recruiter.js` | Read a posting; read Gmail; decide if an email is from a recruiter |
 | `src/background/saves.js` | Runs a save and keeps its outcome |
+| `src/shared/badge.js` | The "+" and "!" on the icon, and saves that still need attention |
 | `src/popup/` | `popup.js` (start), `form.js` (fields), `saving.js`, `recruiters.js` (Gmail), `account.js`, `tracked.js` (heads-ups), `page.js` (open tab, drafts) |
 | `scripts/build.mjs`, `package.mjs` | Build into `dist/`; make the store zip |
 | `tests/`, `e2e/` | Unit tests; browser tests with fixtures |
@@ -42,7 +44,7 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 1. The popup opens and runs `read-posting.js` or `read-gmail.js` in the tab with `chrome.scripting`. There are no content scripts.
 2. The popup fills the form. Fields the user edited are never overwritten.
 3. The popup messages the service worker: `STATUS`, `SIGN_IN`, `SIGN_OUT`, `FIND_MATCHES`, `FIND_RECRUITERS`, `LOG`, `UPDATE`. Replies are `{ok: true, result}` or `{ok: false, code, error}`; codes are in `constants.js`.
-4. `LOG` and `UPDATE` finish in the worker even if the popup closes. `saves.js` keeps the outcome in `chrome.storage.session` until a popup has shown it, runs one save at a time, and puts "!" on the icon after a failure.
+4. `LOG` and `UPDATE` finish in the worker even if the popup closes. `saves.js` keeps the outcome in `chrome.storage.session` until a popup has shown it, runs one save at a time, and puts "!" on the icon after a failure. If the tab has moved on, the next popup shows the failure with a way back.
 
 `DEV_MODE` is set by the build, not by hand.
 
@@ -50,7 +52,10 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 - **Gmail without the Gmail API** (2026-12): reads the open tab on click through `activeTab`. No new scope, no restricted-scope review, no new warning for current users. The cost is that it depends on Gmail's page structure (the selectors are in `gmail.js`).
 - **`drive.file` scope** (2026-07): only the sheet the extension created. No OAuth verification needed.
 - **Columns are found by header**, so users can move and add columns.
-- **Updating** fills blanks and saves edited fields. Notes are added to, not replaced. The original date stays.
+- **Updating** fills blanks and saves edited fields. Notes are added to, not replaced. The original date stays, except that updating a "Not Yet Applied" row with another status moves both its status and date on.
+- **"Undisclosed" is not one company**: two such rows match only if the recruiter is the same.
+- **Column A needs a heading**: Google appends from the first headed column, so a blank one would shift the row. Logging is refused with an explanation.
+- **Owner-only docs are not published**: `docs/_config.yml` keeps the store listing, checklist and Cloud setup off jobs-logger.com.
 - **Cells are saved as literal text**, so nothing from a page can run as a formula.
 - **No brand lists in the store description**: rejected as keyword spam on 2026-07-13.
 

@@ -105,3 +105,36 @@ test('text helpers', () => {
   assert.equal(findWorkArrangement('On site'), 'On-site');
   assert.equal(findWorkArrangement('office'), '');
 });
+
+test('names escaped twice are read as written', () => {
+  const job = read('https://acme.com/job', ld({ '@type': 'JobPosting', title: 'R&amp;amp;D Accountant', hiringOrganization: { name: 'Smith &amp; Co &#8211; O&#x27;Hare' } }));
+  assert.deepEqual([job.role, job.company], ['R&D Accountant', "Smith & Co – O'Hare"]);
+});
+
+test('Indeed work arrangement and place are separated', () => {
+  const at = (place) => {
+    const { location, workArrangement } = read('https://www.indeed.com/viewjob?jk=1', `<div data-testid="job-location">${place}</div>`);
+    return [location, workArrangement];
+  };
+  assert.deepEqual(at('Hybrid work in Chicago, IL 60601'), ['Chicago, IL', 'Hybrid']);
+  assert.deepEqual(at('Remote in Boston, MA'), ['Boston, MA', 'Remote']);
+  assert.deepEqual(at('Chicago, IL'), ['Chicago, IL', '']);
+});
+
+const PAY = [
+  ['Pay is $35-40/hr on W2', '$35-40/hr'],
+  ['Range: 90k-100k plus bonus', '90k-100k'],
+  ['Offering up to $180K base', 'up to $180K'],
+  ['Base salary: $95,000 plus bonus', '$95,000'],
+  ['We raised up to $50K for charity', ''],
+  ['A 10k-15k run', ''],
+  ['Pay for $250,000,000 funds', ''],
+];
+for (const [text, pay] of PAY) test(`pay in "${text}"`, () => assert.equal(findSalary(text), pay));
+
+test('remote work that is ruled out is not remote', () => {
+  for (const text of ['Remote is not possible', 'Remote work is not available', "Remote isn't an option", 'This is not a remote role']) {
+    assert.equal(findWorkArrangement(text), '', text);
+  }
+  assert.equal(findWorkArrangement('This role is remote. Travel is not needed.'), 'Remote');
+});

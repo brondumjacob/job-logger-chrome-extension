@@ -27,10 +27,6 @@ coverage/
 *.tmp
 *.temp
 
-# Playwright browser binary (~196MB, manually downloaded for the sandboxed
-# test harness — see tests/README.md). Never commit this.
-tests/chromium-linux-arm64.zip
-
 # Extension signing keypair (pins a stable extension ID for LOCAL unpacked
 # loads only — the Chrome Web Store rejects any upload whose manifest
 # contains a "key" field, so this ID does NOT carry through to the

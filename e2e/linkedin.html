@@ -1,14 +1,5 @@
 <!DOCTYPE html>
-<!--
-  Static fixture standing in for a real LinkedIn job posting page.
-  Selectors below are copied verbatim from src/page/job-boards.js's
-  `scrapers.linkedin.scrape()` so this fixture exercises the exact same
-  DOM queries the real extension runs against linkedin.com. Test values
-  match the real job posting used during manual verification on
-  2026-07-11 (Senior Fund Accountant / 3 Bridge Networks / Boston MA
-  Remote / $150K+bonus) so harness assertions are traceable back to that
-  session, not arbitrary.
--->
+<!-- A small hand-written page with the parts of a LinkedIn posting that src/page/job-boards.js reads. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -21,9 +12,6 @@
     </div>
 
     <div class="job-details-jobs-unified-top-card__primary-description-container">
-      <!-- content.js selector is '.job-details-jobs-unified-top-card__company-name a'
-           (a descendant <a> inside the named container) — the class must NOT be on
-           the <a> itself, or the descendant selector won't match. -->
       <span class="job-details-jobs-unified-top-card__company-name">
         <a href="/company/3-bridge-networks">3 Bridge Networks</a>
       </span>

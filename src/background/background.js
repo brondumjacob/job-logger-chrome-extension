@@ -1,7 +1,7 @@
 /** Service worker: routes popup messages and marks job postings on the icon. */
 
+import { refreshBadge } from '../shared/badge.js';
 import { ERROR, TRACKER_TITLE } from '../shared/constants.js';
-import { isJobPosting } from '../shared/sites.js';
 import { isSignedIn, signIn, signOut } from './auth.js';
 import { localStore } from './local-store.js';
 import { runSave } from './saves.js';
@@ -28,7 +28,7 @@ const handlers = {
   STATUS: () => account.status(),
   SIGN_IN: () => account.signIn(),
   SIGN_OUT: () => account.signOut(),
-  FIND_MATCHES: ({ company, role }) => tracker.findMatches({ company, role }),
+  FIND_MATCHES: ({ job }) => tracker.findMatches(job),
   FIND_RECRUITERS: ({ emails }) => tracker.findRecruiters(emails),
   LOG: ({ data, from, allowDuplicate, newTracker }) => runSave(from, async () => {
     if (newTracker) await account.createSheet();
@@ -37,9 +37,7 @@ const handlers = {
     await tracker.log(data);
     return { logged: true };
   }),
-  UPDATE: ({ rowNumber, data, touched, from }) => runSave(from, async () => (
-    { updated: await tracker.update({ rowNumber, data, touched }) }
-  )),
+  UPDATE: ({ rowNumber, data, touched, from }) => runSave(from, () => tracker.update({ rowNumber, data, touched })),
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -52,14 +50,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
-const BADGE_COLOR = '#00582c';
-
-chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
-  if (change.status !== 'complete' && !change.url) return;
-  try {
-    await chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR });
-    await chrome.action.setBadgeText({ tabId, text: isJobPosting(tab.url) ? '+' : '' });
-  } catch {
-    // The tab closed before its badge was set.
-  }
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (change.status === 'complete' || change.url) refreshBadge(tabId, tab.url);
 });

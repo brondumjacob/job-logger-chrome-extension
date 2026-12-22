@@ -90,7 +90,7 @@ The extension creates the sheet with the columns in `src/shared/constants.js`. I
 ### "This app isn't verified"
 - During development, this is expected
 - Click **Advanced** → **Go to Job Application Logger (unsafe)**
-- This warning goes away after publishing to Chrome Web Store
+- Publishing in the Chrome Web Store does not remove it. That depends on the OAuth consent screen: see "Moving sign-in to production" in the publishing checklist
 
 ### "Error: redirect_uri_mismatch"
 - The extension ID changed (happens when you reload unpacked extensions)

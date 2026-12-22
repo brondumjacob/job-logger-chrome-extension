@@ -10,6 +10,9 @@ const FREE_MAIL = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|p
 /** Hiring software that sends mail for its customers. The address says nothing about the employer. */
 const HIRING_SOFTWARE = /^(lever|greenhouse|greenhouse-mail|ashbyhq|icims|workday|myworkday|smartrecruiters|jobvite|workable|workablemail|bamboohr|successfactors|taleo|gem|breezy|recruitee|teamtailor)$/;
 
+/** They send alerts and relay mail; "ZipRecruiter" is not a recruiter. */
+const JOB_BOARDS = /^(ziprecruiter|indeed|indeedemail|glassdoor|monster|dice|careerbuilder)$/;
+
 const AGENCIES = [
   'roberthalf', 'michaelpage', 'pagegroup', 'randstad', 'kforce', 'insightglobal', 'lasallenetwork', 'beaconhillstaffing',
   'adecco', 'aerotek', 'teksystems', 'vaco', 'highspring', 'ledgent', 'selbyjennings', 'phaidon', 'parkerlynch',
@@ -20,12 +23,16 @@ const AGENCIES = [
 
 const AGENCY_WORDS = /staffing|recruit|talent|headhunt|executive ?search|search ?(group|partners|firm|associates)|placement|(?<!re)search$/i;
 const RECRUITER_WORDS = /\b(recruiter|recruiting|recruitment|talent acquisition|talent partner|sourcer|staffing|headhunter|search consultant)\b/i;
-const IN_HOUSE_WORDS = /\b(join us|join our (\w+ )?team|here at|(we are|we're|our team is) growing)\b/i;
-const CLIENT_WORDS = /\b(my|our) client\b|\bon behalf of (a|my|our)\b|\bclient of (mine|ours)\b/i;
+const IN_HOUSE_WORDS = /\b(join us|join our (\w+ )?team|here at|(we are|we['’]re|our team is) (growing|hiring)|(role|position|opening) on our|our (finance|accounting|tax|operations) team|(recruiting|recruitment|talent|talent acquisition|people) team at)\b/i;
+const CLIENT_WORDS = /\b(my|our) client\b|\bon behalf of (a|my|our)\b|\bclient of (mine|ours)\b|\b(retained|engaged) us\b|\bretained by\b/i;
+/** Lawyers and accountants have clients too, so the email must also be about a job. */
+const JOB_WORDS = /\b(role|hiring|hire|candidates?|opening|opportunit(y|ies)|recruit\w*|cpas?|your (background|experience|resume))\b/i;
+const INTERVIEW = /\binvite you to (an? )?(\w+ )?interview|\bschedule (an?|your) (\w+ )?(interview|phone screen)\b/i;
 
 const REASONS_FOR = [
   [3, ({ agency }) => agency],
-  [3, ({ text }) => CLIENT_WORDS.test(text)],
+  [3, ({ text, role }) => CLIENT_WORDS.test(text) && (Boolean(role) || JOB_WORDS.test(text))],
+  [3, ({ text }) => INTERVIEW.test(text)],
   [3, ({ relay }) => relay],
   [2, ({ text, senderName }) => RECRUITER_WORDS.test(`${senderName} ${text}`)],
   [1, ({ text }) => /\b(opportunity|position|role|opening)\b/i.test(text)],
@@ -35,6 +42,9 @@ const REASONS_FOR = [
 ];
 
 const REASONS_AGAINST = [
+  [8, ({ text }) => /\b(not (be )?(moving|move|proceed\w*) forward|(move|moving|proceed\w*) forward with (other|another)|other candidates|decided (not )?to (pursue|proceed)|position has been filled|not (been )?selected)\b/i.test(text)],
+  [4, ({ label }) => JOB_BOARDS.test(label)],
+  [3, ({ text, role }) => !role && /\b(attorney|litigation|counsel|settlement|plaintiff|lawsuit|deposition)\b/i.test(text)],
   [8, ({ text }) => /\b(thank you|thanks) for (applying|your application|your interest in)|application (was |has been )?(received|submitted|viewed)|we('ve| have)? received your application/i.test(text)],
   [8, ({ text, address }) => /\bjob alert|jobs? (for you|you may|matching)|new jobs\b|recommended jobs|\d+\+? (new )?jobs\b/i.test(text) || /job-?alerts?|jobs-(noreply|listings)|alert@/i.test(address)],
   [4, ({ address, relay }) => !relay && /no-?reply|do-?not-?reply|notifications?@|newsletter|marketing@/i.test(address)],
@@ -107,6 +117,7 @@ const DEPARTMENT = String.raw`(?:Accounting|Finance|Tax|Operations|Reporting|FP&
 const COMPANY_AFTER = [
   new RegExp(String.raw`\b(?:[Mm]y|[Oo]ur) client,?[^\S\n]+${NAME}`, 'g'),
   new RegExp(String.raw`\b(?:${OPENING}|${JOB_NOUN}s?|${DEPARTMENT})[^\S\n]+(?:is[^\S\n]+)?(?:with|at|@)[^\S\n]+${NAME}`, 'g'),
+  new RegExp(String.raw`(?<![\w.])${NAME}[^\S\n]+has[^\S\n]+(?:retained|engaged)[^\S\n]+us\b`, 'g'),
 ];
 const OWN_COMPANY_AFTER = new RegExp(String.raw`\b(?:here|team|us)[^\S\n]+at[^\S\n]+${NAME}`, 'g');
 const NOT_A_COMPANY = /^(a|an|the|my|our|your|you|is|has|this|based|located|chicago|new york|nyc|i|we|top|leading|large|private|growing|global|boutique|big|fortune|series|pe|vc|cpa|mba|hybrid|remote|noon|january|february|march|april|may|june|july|august|september|october|november|december|(mon|tues|wednes|thurs|fri|satur|sun)day)\b|\b(experience|background|schedule|skills|benefits|bonus)$/i;
@@ -155,11 +166,11 @@ export function readRecruiterEmail({ senderName, senderEmail, subject: rawSubjec
   const text = `${subject}\n${body}`;
   const label = relay ? '' : domainLabel(address);
   const firm = spellOut(label, body);
-  const agency = AGENCIES.includes(label) || [label, firm].some((name) => AGENCY_WORDS.test(name));
+  const agency = !JOB_BOARDS.test(label) && (AGENCIES.includes(label) || [label, firm].some((part) => AGENCY_WORDS.test(part)));
   const message = withoutSignature(body, name);
   const role = findRole(subject) || findRole(message);
 
-  const facts = { address, senderName: name, text, agency, relay, role };
+  const facts = { address, label, senderName: name, text, agency, relay, role };
   const total = (reasons) => reasons.reduce((sum, [points, applies]) => sum + (applies(facts) ? points : 0), 0);
   const score = total(REASONS_FOR) - total(REASONS_AGAINST);
 

@@ -9,6 +9,7 @@ import { buildExtension } from '../scripts/build.mjs';
 
 export const LINKEDIN = 'https://www.linkedin.com/jobs/view/4200000001/';
 export const GMAIL_MESSAGE = 'https://mail.google.com/mail/u/1/#inbox/message';
+export const GMAIL_OTHER = 'https://mail.google.com/mail/u/1/#inbox/other';
 export const GMAIL_LIST = 'https://mail.google.com/mail/u/1/#inbox';
 export const COMPANY_SITE = 'https://careers.example.com/about';
 export const CLOSED_PAGE = 'https://private.example.org/';
@@ -16,6 +17,7 @@ export const CLOSED_PAGE = 'https://private.example.org/';
 const FIXTURES = {
   [LINKEDIN]: 'linkedin.html',
   [GMAIL_MESSAGE]: 'gmail-message.html',
+  [GMAIL_OTHER]: 'gmail-other.html',
   [GMAIL_LIST]: 'gmail-list.html',
 };
 

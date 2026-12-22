@@ -4,7 +4,7 @@ function area() {
   const data = {};
   return {
     data,
-    get: async (key) => (key in data ? { [key]: structuredClone(data[key]) } : {}),
+    get: async (key) => (key === null ? structuredClone(data) : key in data ? { [key]: structuredClone(data[key]) } : {}),
     set: async (items) => void Object.assign(data, structuredClone(items)),
     remove: async (key) => void delete data[key],
   };

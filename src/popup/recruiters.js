@@ -18,7 +18,13 @@ function noteForEmail({ subject, date }) {
 
 function fillFromEmail(email) {
   autofill({ ...email.fields, notes: noteForEmail(email), url: email.url }, { reset: true });
-  $('undisclosed').hidden = !email.clientHidden;
+  state.clientHidden = email.clientHidden;
+  offerUndisclosed();
+}
+
+/** Offered for as long as the email hides its client and nothing is typed instead. */
+export function offerUndisclosed() {
+  $('undisclosed').hidden = !state.clientHidden || Boolean($('company').value.trim());
 }
 
 const keyOf = ({ email, name, subject, date }) => [email || name, subject, date].join('|');
@@ -37,38 +43,50 @@ function pick(item) {
   readyToSave();
   fillFromEmail(item);
   if (typed.has(key)) restoreForm(typed.get(key));
+  offerUndisclosed();
   showNote('Filled in from the preview. If pay or location is missing, open the email and click the icon again.', { info: true });
   keepDraft();
   checkCompany();
 }
 
-function recruiterButton(item, tracked) {
+function recruiterButton(item) {
   const button = make('button', 'recruiter', '');
   button.type = 'button';
   button.dataset.key = keyOf(item);
   button.setAttribute('aria-pressed', String(button.dataset.key === state.picked));
   button.append(
     make('span', 'recruiter-name', item.name || item.email),
-    tracked ? make('span', 'badge', 'In tracker') : make('time', '', item.date.split(',').slice(0, 2).join(',')),
+    make('time', '', item.date.split(',').slice(0, 2).join(',')),
     make('span', 'recruiter-subject', item.subject),
   );
   button.addEventListener('click', () => pick(item));
   return button;
 }
 
-export async function showRecruiterList({ recruiters, more, scanned }) {
+/** The list does not wait for Google Sheets; these marks appear when it answers. */
+async function markTracked(recruiters, buttons) {
   const tracked = await trackedBy(recruiters.map(({ email }) => email));
-  const items = recruiters.map((item) => {
+  recruiters.forEach(({ email }, i) => {
+    if (tracked[email]?.length) buttons[i].querySelector('time').replaceWith(make('span', 'badge', 'In tracker'));
+  });
+}
+
+export function showRecruiterList({ recruiters, more, scanned }) {
+  const buttons = recruiters.map(recruiterButton);
+  const items = buttons.map((button) => {
     const li = document.createElement('li');
-    li.append(recruiterButton(item, tracked[item.email]?.length));
+    li.append(button);
     return li;
   });
   $('recruiter-list').replaceChildren(...items);
+  state.clientHidden = Boolean(recruiters.find((item) => keyOf(item) === state.picked)?.clientHidden);
+  offerUndisclosed();
   let hint = items.length ? 'Choose one to fill in the form below.' : 'None found here.';
   if (!scanned) hint = 'No emails are showing. Open a message or your inbox, then open this again.';
   if (more) hint += ` ${more} more in this view.`;
   $('recruiter-hint').textContent = hint;
   $('recruiters').hidden = false;
+  markTracked(recruiters, buttons);
 }
 
 export async function showOpenEmail(email) {

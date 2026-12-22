@@ -13,9 +13,10 @@ The extension is live on the Chrome Web Store (item `padllflgokcifhhebemjkokedhf
 
 1. Raise the version in `manifest.json` and `package.json`. The build fails if they differ.
 2. Run `npm run check`, then `npm run package:cws`. This makes a production build and writes `job-application-logger-cws.zip` without the `key` field, which the store refuses.
-3. Upload the zip in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
-4. If permissions or data use changed, update the listing, justifications and disclosures from [STORE_LISTING.md](STORE_LISTING.md).
-5. Submit for review.
+3. If the popup looks different, run `npm run screenshot`. It replaces the picture on the homepage. Upload the same file to the store listing.
+4. Upload the zip in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
+5. If permissions or data use changed, update the listing, justifications and disclosures from [STORE_LISTING.md](STORE_LISTING.md).
+6. Submit for review.
 
 To roll back, upload the older code with a higher version number.
 

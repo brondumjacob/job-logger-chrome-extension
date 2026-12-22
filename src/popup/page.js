@@ -36,4 +36,6 @@ export async function loadDraft() {
 }
 
 export const keepDraft = () => chrome.storage.session.set({ [draftKey()]: { ...snapshot(), picked: state.picked } });
+/** Keep a form for another page, to find when the user goes back to it. */
+export const keepDraftFor = (url, form) => chrome.storage.session.set({ [`draft:${url}`]: form });
 export const dropDraft = () => chrome.storage.session.remove(draftKey());

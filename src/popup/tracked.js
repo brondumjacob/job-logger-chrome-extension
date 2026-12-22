@@ -20,13 +20,13 @@ export function describeAll(entries) {
 
 /** A quiet note while filling in. Saving does its own check and reports errors. */
 export async function checkCompany() {
-  const { company, role } = readForm();
+  const { company, role, recruiter } = readForm();
   latest += 1;
   const request = latest;
   let text = '';
   if (company && signedIn()) {
     try {
-      const { exact, sameCompany } = await ask('FIND_MATCHES', { company, role });
+      const { exact, sameCompany } = await ask('FIND_MATCHES', { job: { company, role, recruiter } });
       if (exact) text = `Already in your tracker: ${describe(exact)}.`;
       else if (sameCompany.length) text = `Also at ${company}: ${describeAll(sameCompany)}.`;
     } catch {

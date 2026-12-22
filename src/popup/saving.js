@@ -3,19 +3,22 @@
  * closed halfway shows what happened the next time it opens.
  */
 
-import { ERROR, SAVE, saveKey } from '../shared/constants.js';
-import { isJobPosting } from '../shared/sites.js';
+import { refreshBadge, saveKey, unseenProblems } from '../shared/badge.js';
+import { ERROR, SAVE } from '../shared/constants.js';
+import { parseUrl } from '../shared/sites.js';
 import { refreshAccount } from './account.js';
 import { $, setText } from './dom.js';
 import { clearEdited, readForm, snapshot, validate } from './form.js';
 import { clearResult, setButton, showError, showReceipt } from './messages.js';
-import { dropDraft } from './page.js';
+import { dropDraft, keepDraftFor } from './page.js';
 import { state } from './state.js';
 import { describe } from './tracked.js';
 import { ask } from './worker.js';
 
 const PENDING_LIMIT = 60_000;
-const LABELS = { workArrangement: 'work arrangement', keyDetails: 'key details', nextSteps: 'next steps', url: 'link' };
+const LABELS = {
+  dateApplied: 'date applied', workArrangement: 'work arrangement', keyDetails: 'key details', nextSteps: 'next steps', url: 'link',
+};
 
 /** Nothing can be edited mid-save: the edit would be in neither the row nor the receipt. */
 function lock(label) {
@@ -32,8 +35,7 @@ function lock(label) {
 
 async function markShown() {
   await chrome.storage.session.remove(saveKey(state.tab.url));
-  const text = isJobPosting(state.tab.url) ? '+' : '';
-  await chrome.action.setBadgeText({ tabId: state.tab.id, text }).catch(() => { /* The tab closed. */ });
+  await refreshBadge(state.tab.id, state.tab.url);
 }
 
 async function showSaved(text) {
@@ -43,16 +45,24 @@ async function showSaved(text) {
   showReceipt(text);
   // Off until something changes, so a second click cannot log it twice.
   setButton('Logged');
+  // The button is off now, so keyboard focus needs somewhere to be.
+  $('receipt').focus();
   clearEdited();
   await dropDraft();
 }
 
-async function showResult({ duplicate, updated }, data) {
+function describeUpdate({ updated, status }, data) {
+  const names = updated.map((key) => LABELS[key] ?? key).join(', ');
+  const kept = status !== data.status ? ` Its status stays “${status}”. To change it, pick a status here and update again.` : '';
+  return `${updated.length ? `Updated ${names}.` : 'Nothing to update.'}${kept}`;
+}
+
+async function showResult(result, data) {
+  const { duplicate, updated } = result;
   if (duplicate) {
     askAboutDuplicate(duplicate);
   } else if (updated) {
-    const names = updated.map((key) => LABELS[key] ?? key).join(', ');
-    await showSaved(updated.length ? `Updated ${names}.` : 'Nothing to update. That row already has all of this.');
+    await showSaved(describeUpdate(result, data));
   } else {
     await showSaved(`Logged ${data.role} at ${data.company} as ${data.status}.`);
   }
@@ -139,4 +149,24 @@ export async function resumeSave(previous) {
   else if (outcome) showFailure({ code: outcome.code, message: `Not saved. ${outcome.error}` });
   else showError('The last save did not finish. Check your tracker before logging this again.');
   await markShown();
+}
+
+/** A save that went wrong after its tab moved on is shown on whichever page comes next. */
+export async function showProblemElsewhere() {
+  const problem = (await unseenProblems()).at(-1);
+  if (!problem) return;
+  const { url, tabId, form, error, result } = problem;
+  const reason = result?.duplicate ? 'It is already in your tracker.' : error;
+  const goBack = {
+    label: 'Go back to it',
+    run: () => {
+      chrome.tabs.update(state.tab.id, { url });
+      window.close();
+    },
+  };
+  showError(`Not saved: ${form.values.role} at ${form.values.company}. ${reason}`, parseUrl(url) ? goBack : undefined);
+  await keepDraftFor(url, form);
+  await chrome.storage.session.remove(saveKey(url));
+  const { url: tabUrl } = await chrome.tabs.get(tabId).catch(() => ({}));
+  await refreshBadge(tabId, tabUrl);
 }
