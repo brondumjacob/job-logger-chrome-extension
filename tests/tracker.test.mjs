@@ -164,3 +164,9 @@ test('a field the user emptied is emptied in the row', async () => {
   const row = await read();
   assert.deepEqual([row.salary, row.location], ['', 'Chicago, IL']);
 });
+
+test('of several rows for one job, the newest is offered', async () => {
+  await tracker.log(JOB);
+  await tracker.log(JOB);
+  assert.equal((await tracker.findMatches(JOB)).exact.rowNumber, 3);
+});

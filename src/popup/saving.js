@@ -4,7 +4,7 @@
  */
 
 import { refreshBadge, saveKey, unseenProblems } from '../shared/badge.js';
-import { ERROR, SAVE } from '../shared/constants.js';
+import { ERROR, PENDING_LIMIT_MS, SAVE } from '../shared/constants.js';
 import { parseUrl } from '../shared/sites.js';
 import { refreshAccount } from './account.js';
 import { $, setText } from './dom.js';
@@ -15,8 +15,7 @@ import { state } from './state.js';
 import { describe } from './tracked.js';
 import { ask } from './worker.js';
 
-/** Longer than the worker can take: reading, saving and checking wait up to 20 seconds each. */
-const PENDING_LIMIT = 90_000;
+const CUT_OFF = 'The save did not finish. Check your tracker before logging this again.';
 const LABELS = {
   dateApplied: 'date applied', workArrangement: 'work arrangement', keyDetails: 'key details', nextSteps: 'next steps', url: 'link',
 };
@@ -142,7 +141,7 @@ function settled(startedAt) {
     const listen = ({ [key]: change }) => {
       if (change?.newValue && change.newValue.state !== SAVE.PENDING) finish(change.newValue);
     };
-    const timer = setTimeout(finish, Math.max(0, startedAt + PENDING_LIMIT - Date.now()), null);
+    const timer = setTimeout(finish, Math.max(0, startedAt + PENDING_LIMIT_MS - Date.now()), null);
     chrome.storage.session.onChanged.addListener(listen);
     // It may have finished before the listener was added.
     lastSave().then((now) => { if (now?.state !== SAVE.PENDING) finish(now); });
@@ -158,7 +157,7 @@ export async function resumeSave(previous) {
   }
   if (outcome?.state === SAVE.DONE) await showResult(outcome.result, outcome.form.values);
   else if (outcome) showFailure({ code: outcome.code, message: `${verdict(outcome.code)}. ${outcome.error}` });
-  else showError('The last save did not finish. Check your tracker before logging this again.');
+  else showError(CUT_OFF);
   await markShown();
 }
 
@@ -177,7 +176,7 @@ async function showTab(tabId, url) {
 export async function showProblemElsewhere() {
   const problem = (await unseenProblems()).at(-1);
   if (!problem) return;
-  const { url, tabId, form, code, error, result } = problem;
+  const { url, tabId, form, result, code = ERROR.UNSURE, error = CUT_OFF } = problem;
   const reason = result?.duplicate ? 'It is already in your tracker.' : error;
   const goBack = {
     label: 'Go back to it',
@@ -186,7 +185,7 @@ export async function showProblemElsewhere() {
       window.close();
     },
   };
-  showError(`${verdict(code)}: ${form.values.role} at ${form.values.company}. ${reason}`, parseUrl(url) ? goBack : undefined);
+  showError(`${result ? 'Not saved' : verdict(code)}: ${form.values.role} at ${form.values.company}. ${reason}`, parseUrl(url) ? goBack : undefined);
   await keepDraftFor(url, form);
   await chrome.storage.session.remove(saveKey(url));
   const { url: tabUrl } = await chrome.tabs.get(tabId).catch(() => ({}));

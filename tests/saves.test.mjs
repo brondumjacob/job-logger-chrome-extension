@@ -62,3 +62,10 @@ test('a closed tab does not break anything', async () => {
   chrome.action.setBadgeText = async () => { throw new Error('No tab with id: 1.'); };
   await refreshBadge(1, 'https://example.com/');
 });
+
+test('a save that was cut off needs attention, one still under way does not', async () => {
+  stubChrome();
+  const pending = (ago) => ({ state: 'pending', startedAt: Date.now() - ago, tabId: 1, form: {} });
+  await chrome.storage.session.set({ 'save:old': pending(200_000), 'save:now': pending(1000) });
+  assert.deepEqual((await unseenProblems()).map(({ url }) => url), ['old']);
+});

@@ -68,7 +68,8 @@ test('a page that may not be a job is marked uncertain', () => {
 });
 
 test('job posting addresses', () => {
-  for (const url of ['https://www.linkedin.com/jobs/view/1', 'https://job-boards.greenhouse.io/a/jobs/1', 'https://a.wd1.myworkdayjobs.com/en/job/x']) {
+  for (const url of ['https://www.linkedin.com/jobs/view/1', 'https://job-boards.greenhouse.io/a/jobs/1', 'https://a.wd1.myworkdayjobs.com/en/job/x',
+    'https://www.glassdoor.com/job-listing/x', 'https://www.indeed.com/viewjob?jk=1', 'https://boards.greenhouse.io/a/jobs/1', 'https://jobs.lever.co/a/1']) {
     assert.ok(isJobPosting(url), url);
   }
   for (const url of ['https://notlinkedin.com/jobs/view/1', 'https://x.com/?u=linkedin.com/jobs/view', 'https://www.linkedin.com/feed/', 'chrome://newtab', undefined]) {

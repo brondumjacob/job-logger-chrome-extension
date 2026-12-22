@@ -39,3 +39,7 @@ export const keepDraft = () => chrome.storage.session.set({ [draftKey()]: { ...s
 /** Keep a form for another page, to find when the user goes back to it. */
 export const keepDraftFor = (url, form) => chrome.storage.session.set({ [`draft:${url}`]: form });
 export const dropDraft = () => chrome.storage.session.remove(draftKey());
+
+const typedKey = () => `typed:${state.tab.url}`;
+export const keepTyped = () => chrome.storage.session.set({ [typedKey()]: state.typed });
+export const loadTyped = async () => (await chrome.storage.session.get(typedKey()))[typedKey()] ?? {};

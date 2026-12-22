@@ -33,6 +33,7 @@ test('the first save creates the tracker', async () => {
   const calls = stubFetch([200, { spreadsheetId: 'new1' }], [200]);
   await createTracker(sheetsStore).log(JOB);
   assert.equal(calls[0].body.sheets[0].data[0].rowData[0].values.length, COLUMNS.length);
+  assert.equal(calls[0].body.sheets[0].properties.gridProperties.frozenRowCount, 1);
   assert.match(calls[1].url, /\/new1\/values/);
   assert.equal(chrome.storage.sync.data.sheetInfo.id, 'new1');
 });
@@ -106,6 +107,9 @@ test('a save whose answer is lost is looked up before it is called lost', async 
   // Undefined answers fail like a dropped connection.
   stubFetch(undefined, [200, { values: [HEADER, row] }]);
   await sheetsStore.appendRow(row, 1);
+  // A column of the user's own may be filled in by a formula.
+  stubFetch(undefined, [200, { values: [HEADER, [...row, '12 days']] }]);
+  await sheetsStore.appendRow([...row, null], 1);
 
   // The same row from an earlier day is not proof that this one landed.
   stubFetch(undefined, [200, { values: [HEADER, row] }]);
@@ -135,4 +139,18 @@ test('a server that never answers, or stops halfway, is given up on', async (t) 
   assert.deepEqual(limits, [20_000]);
   globalThis.fetch = async () => ({ ok: true, status: 200, text: async () => { throw new DOMException('stalled', 'TimeoutError'); } });
   await assert.rejects(sheetsStore.readRows(), { code: 'offline', message: /Could not reach/ });
+});
+
+test('a sign-in that Google rejects twice is dropped, so the next one is new', async () => {
+  const state = connected({ tokens: ['a', 'b'] });
+  stubFetch([401], [401]);
+  await assert.rejects(sheetsStore.readRows(), { code: 'auth' });
+  assert.deepEqual(state.removed, ['a', 'b']);
+});
+
+test('a tracker that was not confirmed says there may be a spare one', async () => {
+  stubChrome();
+  stubFetch(undefined);
+  await assert.rejects(createSheet(), { code: 'offline', message: /has two called/ });
+  assert.equal(chrome.storage.sync.data.sheetInfo, undefined);
 });

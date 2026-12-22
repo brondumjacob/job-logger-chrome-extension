@@ -53,3 +53,6 @@ export const ERROR = {
 
 /** How a save is going, as kept in session storage. */
 export const SAVE = { PENDING: 'pending', DONE: 'done', FAILED: 'failed' };
+
+/** A save still pending after this was cut off. Creating, reading, saving and checking wait up to 20 seconds each. */
+export const PENDING_LIMIT_MS = 120_000;

@@ -196,3 +196,11 @@ test('an in-house team is the employer, whichever way it is said', () => {
     'I am a recruiter. There is a Controller role on our finance team.',
   ]) assert.equal(read({ senderName: 'Jane Doe', senderEmail: 'jane@stripe.com', body }).company, 'Stripe', body);
 });
+
+test('an interview invitation that thanks you for applying is still wanted', () => {
+  const found = readRecruiterEmail({
+    senderName: 'Jane Doe', senderEmail: 'jane@acme.com', subject: 'Fund Accountant interview',
+    body: 'Thank you for your application. We would like to invite you to an interview for the role.',
+  });
+  assert.equal(found.likely, true);
+});

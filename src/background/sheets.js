@@ -89,6 +89,9 @@ export async function createSheet() {
         data: [{ startRow: 0, startColumn: 0, rowData: [{ values }] }],
       }],
     },
+  }).catch((err) => {
+    if (!lostTouch(err)) throw err;
+    throw new TrackerError(ERROR.OFFLINE, `Google Sheets did not confirm your new tracker, so nothing was logged. Try again. If your Drive then has two called “${TRACKER_TITLE}”, delete the empty one.`);
   });
   const info = {
     id: sheet.spreadsheetId,
@@ -118,8 +121,8 @@ export function asLiteral(value) {
 
 const plainRow = (row) => row.map((cell) => String(cell ?? '').trim());
 
-/** Dates are left out: Sheets shows them in the user's own format. */
-const sameRow = (sent, found) => plainRow(sent).every((cell, i) => IS_DATE.test(cell) || cell === (plainRow(found)[i] ?? ''));
+/** Dates are left out, since Sheets shows them in the user's own format, and so are blanks, which a formula may fill. */
+const sameRow = (sent, found) => plainRow(sent).every((cell, i) => !cell || IS_DATE.test(cell) || cell === (plainRow(found)[i] ?? ''));
 
 const lostTouch = (err) => err.code === ERROR.OFFLINE;
 

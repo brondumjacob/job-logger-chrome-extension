@@ -82,3 +82,15 @@ test('every message loses its signature, not only the last', () => {
   const { role, location } = readGmail(doc, 'https://mail.google.com/mail/').message.fields;
   assert.deepEqual([role, location], ['Fund Accountant', 'Chicago, IL']);
 });
+
+test('rows and threads Gmail keeps hidden are not read', () => {
+  const doc = page('Inbox - me@example.com - Gmail', `<table>
+    ${row('Dana', 'dana@northsidesearch.com', 'Fund Accountant role', 'My client is hiring', 'a1')}
+    ${row('Old', 'old@northsidesearch.com', 'Controller role', 'My client is hiring', 'a2')}</table>${HEAD}`);
+  const [shown, hidden] = doc.querySelectorAll('tr.zA');
+  shown.getClientRects = () => [{}];
+  hidden.getClientRects = () => [];
+  doc.querySelector('h2.hP').getClientRects = () => [];
+  const { view, recruiters } = readGmail(doc, 'https://mail.google.com/mail/');
+  assert.deepEqual([view, recruiters.map(({ name }) => name)], ['list', ['Dana']]);
+});

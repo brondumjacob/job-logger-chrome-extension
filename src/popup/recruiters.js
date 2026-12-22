@@ -4,12 +4,9 @@ import { recruiterSearchLink } from '../shared/sites.js';
 import { $, make } from './dom.js';
 import { autofill, clearEdited, restoreForm, snapshot } from './form.js';
 import { readyToSave, showNote } from './messages.js';
-import { keepDraft } from './page.js';
+import { keepDraft, keepTyped } from './page.js';
 import { state } from './state.js';
 import { checkCompany, describeAll, trackedBy } from './tracked.js';
-
-/** What was typed for each listed email, so switching never mixes two jobs. */
-const typed = new Map();
 
 function noteForEmail({ subject, date }) {
   const day = date.split(/,? \d{1,2}:\d{2}/)[0];
@@ -33,7 +30,8 @@ function pick(item) {
   const key = keyOf(item);
   if (key === state.picked) return;
   if (state.picked) {
-    typed.set(state.picked, snapshot());
+    state.typed = { ...state.typed, [state.picked]: snapshot() };
+    keepTyped();
     clearEdited();
   }
   state.picked = key;
@@ -42,7 +40,7 @@ function pick(item) {
   }
   readyToSave();
   fillFromEmail(item);
-  if (typed.has(key)) restoreForm(typed.get(key));
+  if (Object.hasOwn(state.typed, key)) restoreForm(state.typed[key]);
   offerUndisclosed();
   showNote('Filled in from the preview. If pay or location is missing, open the email and click the icon again.', { info: true });
   keepDraft();

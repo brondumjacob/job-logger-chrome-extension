@@ -30,7 +30,7 @@ export async function checkCompany() {
       if (exact) text = `Already in your tracker: ${describe(exact)}.`;
       else if (sameCompany.length) text = `Also at ${company}: ${describeAll(sameCompany)}.`;
     } catch {
-      return;
+      // No answer is no heads-up. The last one was about another job.
     }
   }
   if (request === latest) setText($('company-note'), text);

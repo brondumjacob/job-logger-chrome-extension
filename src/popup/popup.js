@@ -5,7 +5,7 @@ import { disconnect, refreshAccount, signIn } from './account.js';
 import { $ } from './dom.js';
 import { autofill, enter, restoreForm, setUpForm } from './form.js';
 import { readyToSave, showError, showNote } from './messages.js';
-import { activeTab, keepDraft, loadDraft, readTab } from './page.js';
+import { activeTab, keepDraft, loadDraft, loadTyped, readTab } from './page.js';
 import { offerUndisclosed, searchGmail, showOpenEmail, showRecruiterList } from './recruiters.js';
 import { lastSave, resumeSave, showProblemElsewhere, submit } from './saving.js';
 import { state } from './state.js';
@@ -59,7 +59,8 @@ async function start() {
   const account = refreshAccount();
   account.catch(() => {});
   const reading = readTab(state.tab);
-  const [draft, previous] = await Promise.all([loadDraft(), lastSave()]);
+  const [draft, previous, kept] = await Promise.all([loadDraft(), lastSave(), loadTyped()]);
+  state.typed = kept;
   const typed = previous?.form ?? draft;
   if (typed) {
     state.picked = typed.picked ?? '';

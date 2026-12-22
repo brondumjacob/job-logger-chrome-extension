@@ -35,7 +35,7 @@ test('production: sign in, save, lose the tracker, recover, disconnect', async (
   await expect(popup, '#alert').toHaveText('could not be opened');
   await set({ offline: true });
   await popup.click('#alert-action');
-  await expect(popup, '#alert').toHaveText('Could not reach');
+  await expect(popup, '#alert').toHaveText('did not confirm your new tracker');
   assert.equal(await focused(popup), 'submit');
   await set({ offline: false });
   await popup.click('#submit');
@@ -196,4 +196,15 @@ test('production: an old lookup never replaces a newer one', async () => {
   await popup.locator('#company').blur();
   await popup.waitForTimeout(900);
   assert.equal(await popup.innerText('#company-note'), '');
+});
+
+test('production: a warning about one company does not outlast it when Google is out of reach', async () => {
+  await extension.worker.evaluate(() => chrome.storage.session.clear());
+  const popup = await ready('Anything');
+  await popup.waitForFunction(() => document.getElementById('company-note').textContent);
+  await set({ cut: true });
+  await popup.fill('#company', 'Totally Different');
+  await popup.locator('#company').blur();
+  await popup.waitForFunction(() => !document.getElementById('company-note').textContent, null, { timeout: 3000 });
+  await set({ cut: false });
 });

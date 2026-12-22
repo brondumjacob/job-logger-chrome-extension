@@ -188,8 +188,12 @@ test('edits from before a save are not sent with the next one', async () => {
 });
 
 test('job postings are marked on the icon, other pages are not', async () => {
-  await extension.openPopup(LINKEDIN);
-  assert.equal(await badge(LINKEDIN), '+');
+  // A page no popup has been opened over, so only the page loading can have marked it.
+  const page = await extension.context.newPage();
+  const other = 'https://www.linkedin.com/jobs/view/4299999999/';
+  await page.goto(other);
+  for (let i = 0; i < 40 && await badge(other) !== '+'; i += 1) await page.waitForTimeout(50);
+  assert.equal(await badge(other), '+');
   await extension.openPopup(COMPANY_SITE);
   assert.equal(await badge(COMPANY_SITE), '');
 });
@@ -260,7 +264,7 @@ test('searching Gmail opens the search and closes the popup', async () => {
 
 test('a save that never finished is not called saved or lost', async () => {
   await extension.worker.evaluate((url) => chrome.storage.session.set({
-    [`save:${url}`]: { state: 'pending', startedAt: Date.now() - 89_500, tabId: 1, form: { values: { role: 'Kept' }, edited: ['role'] } },
+    [`save:${url}`]: { state: 'pending', startedAt: Date.now() - 119_500, tabId: 1, form: { values: { role: 'Kept' }, edited: ['role'] } },
   }), LINKEDIN);
   const { popup } = await extension.openPopup(LINKEDIN);
   await expect(popup, '#submit').toHaveText('Saving…');
@@ -292,4 +296,33 @@ test('keyboard focus is always visible', async () => {
     if (id) assert.equal(outline, 'solid 2px', id);
     await popup.keyboard.press('Tab');
   }
+});
+
+test('typing for each recruiter survives the popup closing', async () => {
+  const { popup } = await extension.openPopup(GMAIL_LIST);
+  await popup.locator('.recruiter').nth(0).click();
+  await popup.fill('#company', 'Golub Capital');
+  await popup.locator('.recruiter').nth(1).click();
+  await popup.close();
+  const again = (await extension.openPopup(GMAIL_LIST)).popup;
+  await again.locator('.recruiter[aria-pressed="true"]').waitFor();
+  await again.locator('.recruiter').nth(0).click();
+  assert.equal(await value(again, 'company'), 'Golub Capital');
+});
+
+test('a cut-off save is mentioned on the next page, as an alert', async () => {
+  await extension.worker.evaluate((url) => chrome.storage.session.set({
+    [`save:${url}`]: { state: 'pending', startedAt: Date.now() - 200_000, tabId: 1, form: { values: { role: 'Kept', company: 'Acme' }, edited: ['role'] } },
+  }), LINKEDIN);
+  const { popup } = await extension.openPopup(COMPANY_SITE);
+  await expect(popup, '#alert').toHaveText('Please check: Kept at Acme. The save did not finish.');
+  assert.equal(await popup.locator('#alert').getAttribute('role'), 'alert');
+});
+
+test('a worker that stops mid-answer is explained in plain words', async () => {
+  const { popup } = await extension.openPopup(LINKEDIN);
+  await expect(popup, '#company').toHaveValue('3 Bridge Networks');
+  await popup.evaluate(() => { chrome.runtime.sendMessage = async () => { throw new Error('message channel closed'); }; });
+  await popup.click('#submit');
+  await expect(popup, '#alert').toHaveText('check your tracker before trying again');
 });
