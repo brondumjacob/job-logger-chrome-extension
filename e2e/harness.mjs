@@ -45,10 +45,11 @@ export async function openExtension({ prod = false } = {}) {
   return {
     worker,
     context,
-    async openPopup(url) {
+    /** @param {string} [html] a page to use instead of the fixture */
+    async openPopup(url, html) {
       const page = await context.newPage();
-      if (FIXTURES[url]) {
-        const body = await readFile(join(import.meta.dirname, FIXTURES[url]), 'utf8');
+      if (html || FIXTURES[url]) {
+        const body = html ?? await readFile(join(import.meta.dirname, FIXTURES[url]), 'utf8');
         await page.route(/^https:/, (route) => route.fulfill({ contentType: 'text/html', body }));
       }
       await page.goto(url);
@@ -85,9 +86,11 @@ export async function accessibilityProblems(popup) {
 /** Replaces Google sign-in and the Sheets API inside the worker with an in-memory sheet. */
 export function fakeGoogle(worker) {
   return worker.evaluate(() => {
-    const google = { signedIn: false, missing: false, offline: false, delay: 0, rows: null, created: 0 };
+    const google = { signedIn: false, missing: false, offline: false, delay: 0, tokenDelay: 0, lose: '', cut: false, rows: null, created: 0 };
     globalThis.google = google;
+    const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
     chrome.identity.getAuthToken = async ({ interactive }) => {
+      await wait(google.tokenDelay);
       if (interactive) google.signedIn = true;
       if (!google.signedIn) throw new Error('OAuth2 not granted or revoked.');
       return { token: 'test' };
@@ -95,8 +98,8 @@ export function fakeGoogle(worker) {
     chrome.identity.clearAllCachedAuthTokens = async () => {};
     const plain = (value) => String(value ?? '').replace(/^'/, '');
     globalThis.fetch = async (url, { method, body }) => {
-      await new Promise((resolve) => { setTimeout(resolve, google.delay); });
-      if (google.offline && method === 'POST') throw new TypeError('Failed to fetch');
+      await wait(google.delay);
+      if (google.cut || (google.offline && method === 'POST')) throw new TypeError('Failed to fetch');
       const data = body && JSON.parse(body);
       const reply = (json, status = 200) => new Response(JSON.stringify(json), { status });
       if (method === 'POST' && url.endsWith('/spreadsheets')) {
@@ -106,7 +109,14 @@ export function fakeGoogle(worker) {
         return reply({ spreadsheetId: `sheet${google.created}` });
       }
       if (google.missing) return reply({ error: { message: 'Requested entity was not found.' } }, 404);
-      if (url.includes(':append')) google.rows.push(data.values[0].map(plain));
+      if (url.includes(':append')) {
+        google.rows.push(data.values[0].map(plain));
+        // The row is in, but its answer never arrives. After 'all', nothing else does either.
+        if (google.lose) {
+          google.cut = google.lose === 'all';
+          throw new TypeError('Failed to fetch');
+        }
+      }
       if (url.includes(':batchUpdate')) {
         for (const { range, values } of data.data) {
           const [, letter, row] = range.match(/!([A-Z])(\d+)/);

@@ -82,10 +82,10 @@ Version 0.3.0 reads Gmail, so these must be updated before it is submitted:
 Job Application Logger has one purpose: to save the details of job applications, from the job posting or recruiter email the user has open or typed by hand, to a spreadsheet the user owns.
 ```
 
-## Assets checklist (see docs/PRIVACY_POLICY.md and README for content; these still need to be produced)
+## Assets checklist (see docs/PRIVACY_POLICY.md and README for content)
 
 - [ ] Store icon: 128×128 PNG — have one at `dist/icons/icon128.png`, confirm it follows the 96×96-glyph-with-16px-transparent-padding convention before submitting
-- [ ] At least 1 (ideally up to 5) screenshots, 1280×800 PNG/JPEG — showing the popup with an auto-filled job page in the background is the strongest one
+- [x] Screenshot, 1280×800 PNG: `docs/screenshots/cws-screenshot-1-autofill.png`. Remake it with `npm run screenshot` when the popup changes. Up to 4 more are allowed
 - [ ] Small promotional tile: 440×280 PNG/JPEG (required)
 - [ ] Marquee promo tile: 1400×560 PNG/JPEG (optional, only needed if seeking featured placement)
 - [x] Hosted, publicly-reachable privacy policy URL — https://jobs-logger.com/PRIVACY_POLICY.html (custom domain, replaces the github.io URL — see below) — raw GitHub fallback still works too: https://raw.githubusercontent.com/brondumjacob/job-logger-chrome-extension/main/docs/PRIVACY_POLICY.md

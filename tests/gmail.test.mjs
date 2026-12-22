@@ -73,3 +73,12 @@ test('a long list is cut and says how many are left', () => {
 test('an unfamiliar page is an empty list, not a crash', () => {
   assert.deepEqual(readGmail(page('Gmail', ''), 'https://mail.google.com/mail/'), { view: 'list', scanned: 0, recruiters: [], more: 0 });
 });
+
+test('every message loses its signature, not only the last', () => {
+  const signature = '<p>Dana Reyes<br>Senior Tax Manager<br>Boston, MA</p>';
+  const doc = page('Hello - me@example.com - Gmail', '<h2 class="hP">Hello</h2>'
+    + message('Dana Reyes', 'dana@northsidesearch.com', `<p>My client is hiring a Fund Accountant in Chicago, IL.</p>${signature}`)
+    + message('Dana Reyes', 'dana@northsidesearch.com', `<p>Any thoughts?</p>${signature}`));
+  const { role, location } = readGmail(doc, 'https://mail.google.com/mail/').message.fields;
+  assert.deepEqual([role, location], ['Fund Accountant', 'Chicago, IL']);
+});

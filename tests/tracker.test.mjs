@@ -127,3 +127,40 @@ test('a blank first column is refused, because Google would shift the row', asyn
   const store = { readRows: async () => [['', ...COLUMNS.map((column) => column.header)]], appendRow: assert.fail };
   await assert.rejects(createTracker(store).log(JOB), { code: 'layout', message: /Column A/ });
 });
+
+test('spellings of one company and role are one job', async () => {
+  const same = [
+    [{ company: 'O’Hare Partners', role: 'Sr. Accountant' }, { company: "O'Hare Partners", role: 'Senior Accountant' }],
+    [{ company: 'Acme Corporation', role: 'Accountant – Funds' }, { company: 'Acme', role: 'Accountant - Funds' }],
+    [{ company: 'Smith & Co.', role: 'R&D Analyst' }, { company: 'Smith', role: 'R and D Analyst' }],
+    [{ company: 'Société Générale', role: 'Analyst' }, { company: 'Societe Generale', role: 'analyst' }],
+  ];
+  for (const [logged, target] of same) {
+    stubChrome();
+    await tracker.log(logged);
+    assert.ok((await tracker.findMatches(target)).exact, JSON.stringify(target));
+  }
+});
+
+test('different jobs stay different', async () => {
+  await tracker.log({ company: 'Acme', role: 'C++ Developer' });
+  for (const target of [{ company: 'Acme', role: 'C# Developer' }, { company: 'Acme Capital', role: 'C++ Developer' }, { company: 'Co', role: 'C++ Developer' }]) {
+    assert.equal((await tracker.findMatches(target)).exact, null, JSON.stringify(target));
+  }
+});
+
+test('a typed note is added unless that whole line is already there', async () => {
+  await tracker.log({ ...JOB, notes: 'No offer yet' });
+  const note = (notes) => tracker.update({ rowNumber: 2, data: { ...JOB, notes }, touched: ['notes'] });
+  await note('offer');
+  await note('offer');
+  assert.equal((await read()).notes, 'No offer yet\noffer');
+});
+
+test('a field the user emptied is emptied in the row', async () => {
+  await tracker.log({ ...JOB, location: 'Chicago, IL' });
+  const { updated } = await tracker.update({ rowNumber: 2, data: { ...JOB, salary: '', location: '' }, touched: ['salary'] });
+  assert.deepEqual(updated, ['salary']);
+  const row = await read();
+  assert.deepEqual([row.salary, row.location], ['', 'Chicago, IL']);
+});

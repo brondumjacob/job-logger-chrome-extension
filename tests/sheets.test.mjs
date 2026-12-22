@@ -99,3 +99,40 @@ test('a new tracker replaces the saved link', async () => {
 test('column letters', () => {
   assert.deepEqual([0, 25, 26, 52].map(columnLetter), ['A', 'Z', 'AA', 'BA']);
 });
+
+test('a save whose answer is lost is looked up before it is called lost', async () => {
+  connected();
+  const row = ['Applied', '2026-12-22', 'Acme', 'Analyst'];
+  // Undefined answers fail like a dropped connection.
+  stubFetch(undefined, [200, { values: [HEADER, row] }]);
+  await sheetsStore.appendRow(row, 1);
+
+  // The same row from an earlier day is not proof that this one landed.
+  stubFetch(undefined, [200, { values: [HEADER, row] }]);
+  await assert.rejects(sheetsStore.appendRow(row, 2), { code: 'offline' });
+
+  stubFetch(undefined, undefined);
+  await assert.rejects(sheetsStore.appendRow(row, 1), { code: 'unsure', message: /may or may not be saved/ });
+});
+
+test('an update whose answer is lost is sent once more', async () => {
+  connected();
+  const calls = stubFetch(undefined, [200]);
+  await sheetsStore.writeCells(2, [{ column: 0, value: 'Applied' }]);
+  assert.deepEqual(calls[0].body, calls[1].body);
+  stubFetch();
+  await assert.rejects(sheetsStore.writeCells(2, []), { code: 'unsure' });
+  stubFetch([404]);
+  await assert.rejects(sheetsStore.writeCells(2, []), { code: 'missing' });
+});
+
+test('a server that never answers, or stops halfway, is given up on', async (t) => {
+  connected();
+  const limits = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => { limits.push(ms); return AbortSignal.abort(); });
+  globalThis.fetch = async (_, { signal }) => { signal.throwIfAborted(); return new Promise(() => {}); };
+  await assert.rejects(sheetsStore.readRows(), { code: 'offline' });
+  assert.deepEqual(limits, [20_000]);
+  globalThis.fetch = async () => ({ ok: true, status: 200, text: async () => { throw new DOMException('stalled', 'TimeoutError'); } });
+  await assert.rejects(sheetsStore.readRows(), { code: 'offline', message: /Could not reach/ });
+});

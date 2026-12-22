@@ -4,7 +4,7 @@
  * Pure: takes a document and its URL, returns plain fields.
  */
 
-import { clean, findSalary, findWorkArrangement, hostMatches, plain, titleCase } from '../shared/text.js';
+import { clean, findSalary, findWorkArrangement, hostMatches, plain, siteLabel, titleCase } from '../shared/text.js';
 
 function firstText(doc, selectors) {
   for (const selector of selectors) {
@@ -48,7 +48,7 @@ function structuredLocation({ jobLocation }) {
 
 function structuredSalary({ baseSalary }) {
   const value = baseSalary?.value;
-  const amounts = [value?.minValue ?? value?.value ?? value, value?.maxValue].map(Number).filter((n) => n > 0);
+  const amounts = [value?.minValue ?? value?.value ?? value, value?.maxValue].map(Number).filter((n) => n > 0 && Number.isFinite(n));
   if (!amounts.length || (baseSalary.currency ?? 'USD') !== 'USD') return '';
   const range = [...new Set(amounts)].map((n) => `$${n.toLocaleString('en-US')}`).join(' - ');
   const unit = clean(value?.unitText).toLowerCase();
@@ -168,7 +168,7 @@ function readUnknown(doc, url) {
   const site = clean(doc.querySelector('meta[property="og:site_name"]')?.getAttribute('content'));
   return {
     role: heading.length < 120 ? heading : '',
-    company: site || titleCase(url.hostname.split('.').at(-2) ?? ''),
+    company: site || titleCase(siteLabel(url.hostname)),
   };
 }
 

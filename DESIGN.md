@@ -13,13 +13,10 @@ colors:
   muted: "#6b5e59"
   success-deep: "#00582c"
   success-tint: "#ddf6e4"
-  success-border: "#68b986"
   warning-deep: "#6d4400"
   warning-tint: "#fcedcd"
-  warning-border: "#d4a73e"
   error-deep: "#a50013"
   error-tint: "#ffe6e3"
-  error-border: "#f97770"
 typography:
   title:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
@@ -49,10 +46,8 @@ rounded:
   xs: "3px"
   sm: "4px"
   md: "6px"
-  lg: "7px"
   xl: "8px"
   xxl: "10px"
-  pill: "20px"
 spacing:
   xs: "6px"
   sm: "8px"
@@ -67,27 +62,27 @@ components:
     textColor: "#ffffff"
     typography: "{typography.body}"
     rounded: "{rounded.xl}"
-    padding: "11px"
+    padding: "10px 12px"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-secondary:
     backgroundColor: "#ffffff"
     textColor: "{colors.ink-soft}"
     typography: "{typography.body}"
-    rounded: "{rounded.lg}"
-    padding: "10px"
+    rounded: "{rounded.xl}"
+    padding: "8px 12px"
   button-danger:
     backgroundColor: "#ffffff"
     textColor: "{colors.error-deep}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.md}"
-    padding: "8px"
+    typography: "{typography.body}"
+    rounded: "{rounded.xl}"
+    padding: "8px 12px"
   input-field:
     backgroundColor: "#ffffff"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.md}"
-    padding: "8px 10px"
+    padding: "6px 9px"
   badge-auto:
     backgroundColor: "{colors.success-tint}"
     textColor: "{colors.success-deep}"
@@ -106,7 +101,7 @@ The redesign replaces the generic navy-gradient-on-slate look (documented in thi
 
 **Key Characteristics:**
 - One committed brand color (terracotta `#ba501c`) carrying roughly 5-10% of the surface — the submit button, the header/toolbar icon mark, focus rings, and the primary modal action. Restrained, not decorative.
-- Confirmation states (auto-detected fields, the connected-to-Sheets banner, the success banner) all share one green, unifying "this is good, this is confirmed" into a single hue instead of splitting blue/green as the old system did.
+- Confirmation states (auto-detected fields, the "In tracker" mark, the receipt after saving) all share one green, unifying "this is good, this is confirmed" into a single hue instead of splitting blue/green as the old system did.
 - Warm-tinted neutrals throughout (bg, surface, border, ink all carry a faint chroma toward the terracotta hue) instead of the old cool slate-gray family — subtle cohesion, not a "warm theme."
 - Flat by default; the only shadow is under the duplicate dialog.
 - System font stack, no display type — unchanged; the popup format still has no room for a hero moment.
@@ -120,12 +115,12 @@ A single warm terracotta accent, a green "confirmed" family that spans auto-dete
 - **Terracotta, deep** (#983000): Hover state for every primary-filled surface above.
 
 ### Secondary
-- **Confirmed Green, deep** (#00582c): Text/icon color for anything meaning "this succeeded, this is auto-filled, this is connected" — the auto-detect badge, the connected-to-Sheets banner, the post-submit success banner. Merging "connected" and "success" into one hue (the old system split them blue/green) makes the vocabulary simpler: green always means "you're good."
-- **Confirmed Green, tint** (#ddf6e4) / **border** (#68b986): The banner/badge fill and hairline border pairing with the deep shade above.
+- **Confirmed Green, deep** (#00582c): Text/icon color for anything meaning "this succeeded, this is auto-filled, this is connected" — the auto-detect badge, the "In tracker" mark, the receipt after saving. Merging "connected" and "success" into one hue (the old system split them blue/green) makes the vocabulary simpler: green always means "you're good."
+- **Confirmed Green, tint** (#ddf6e4): The fill behind the deep shade above.
 
 ### Tertiary
-- **Warning Gold, deep** (#6d4400) / **tint** (#fcedcd) / **border** (#d4a73e): The scrape-failure and auth-required banners, and the DEV-mode badge (recolored from an unrelated bright yellow into this same family — it's a caution signal, not a random highlight).
-- **Error Red, deep** (#a50013) / **tint** (#ffe6e3) / **border** (#f97770): The error banner, field errors, and the destructive Disconnect button.
+- **Warning Gold, deep** (#6d4400) / **tint** (#fcedcd): Notes about what is already in the tracker, and the DEV-mode badge (recolored from an unrelated bright yellow into this same family — it's a caution signal, not a random highlight).
+- **Error Red, deep** (#a50013) / **tint** (#ffe6e3): The error banner, field errors, and the destructive Disconnect button.
 
 ### Neutral
 - **White** (#ffffff): Popup body background — pure white, not a tinted "warm AI cream"; the warmth lives in the brand colors and typography, not the ground.
@@ -169,10 +164,10 @@ Flat by default. Only the duplicate dialog casts a shadow.
 ## 5. Components
 
 ### Buttons
-- **Shape:** Unchanged radii — 8px primary/full-width, 7px modal actions, 6px danger, 4px icon-only.
+- **Shape:** 8px on every full-width button, 6px on icon-only ones.
 - **Primary:** Flat terracotta fill (`#ba501c`), white text — no longer a gradient. Hover swaps to the deeper terracotta (`#983000`).
-- **Secondary (modal "Log Anyway"):** White fill, soft-ink text, warm-border outline — unchanged structure, recolored tokens.
-- **Danger (Disconnect):** White fill, error-deep text, error-border outline; hover fills with the error tint. It is hidden when nothing is connected. Any disabled button drops to 60% opacity.
+- **Secondary:** White fill, soft-ink text, control-border outline.
+- **Danger (Disconnect):** White fill, error-deep text and outline; hover fills with the error tint. It is hidden when nothing is connected. A button that is off drops to 60% opacity. The save button is off through `aria-disabled`, so it keeps keyboard focus during a save.
 - **Ghost (Cancel, icon buttons):** Muted text at rest, ink-soft on hover; icon-btn hover picks up a faint ink-tinted background instead of the old white-on-navy overlay.
 
 ### Messages
@@ -186,14 +181,14 @@ Tinted fill, 8px radius, no border.
 - **Style:** Unchanged 3px-radius pill. "Auto" now renders in the green confirmation family instead of an unrelated green; "Not found" uses the warm-neutral surface/muted pairing instead of a cool gray.
 
 ### Inputs / Fields
-- **Style:** Unchanged white fill, 6px radius, warm-border outline instead of cool-gray.
+- **Style:** Unchanged white fill, 6px radius, control-border outline.
 - **Focus:** a 2px terracotta outline with a 1px gap, on every control, for keyboard focus and for text fields.
 
 ### Duplicate dialog
 A native `<dialog>`: it traps focus, closes with Escape and returns focus to the button. "Update that row" is primary, and a line above it says what updating does.
 
 ### Recruiter list
-Plain rows with hairlines: name and date, then the subject. A row already in the tracker shows a green "In tracker" badge instead of the date. The chosen row gets the surface tint and an underlined name.
+Four rows and part of a fifth, then it scrolls, so the form stays in view. Plain rows with hairlines: name and date, then the subject. A row already in the tracker shows a green "In tracker" badge instead of the date. The chosen row gets the surface tint and an underlined name.
 
 ## 6. Do's and Don'ts
 

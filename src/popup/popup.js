@@ -11,6 +11,9 @@ import { lastSave, resumeSave, showProblemElsewhere, submit } from './saving.js'
 import { state } from './state.js';
 import { checkCompany } from './tracked.js';
 
+/** A page that is still loading is read once it is done. */
+const SLOW_MS = 400;
+
 function onEdit() {
   offerUndisclosed();
   readyToSave();
@@ -29,11 +32,11 @@ function toggleSettings() {
   $('settings').scrollIntoView({ block: 'nearest' });
 }
 
-async function showPage(page) {
+function showPage(page) {
   if (page.job) autofill(page.job);
   if (page.kind === 'blocked') showNote('This page could not be read. Fill in the details yourself.', { info: true });
   if (page.kind === 'posting' && !page.certain) showNote('This may not be a job posting. Check the details.', { info: true });
-  if (page.view === 'message') await showOpenEmail(page.message);
+  if (page.view === 'message') showOpenEmail(page.message);
   if (page.view === 'list') showRecruiterList(page);
 }
 
@@ -52,19 +55,28 @@ function setUpControls() {
 async function start() {
   setUpControls();
   state.tab = await activeTab();
-  const [page, draft, previous] = await Promise.all([readTab(state.tab), loadDraft(), lastSave(), refreshAccount()]);
+  // Google can be slow to answer, and nothing in the form depends on it.
+  const account = refreshAccount();
+  account.catch(() => {});
+  const reading = readTab(state.tab);
+  const [draft, previous] = await Promise.all([loadDraft(), lastSave()]);
   const typed = previous?.form ?? draft;
   if (typed) {
     state.picked = typed.picked ?? '';
     restoreForm(typed);
   }
-  await showPage(page);
+  const slow = setTimeout(showNote, SLOW_MS, 'Reading this page…', { info: true });
+  const page = await reading;
+  clearTimeout(slow);
+  showNote('');
+  showPage(page);
   if (previous) {
     await resumeSave(previous);
   } else {
     await showProblemElsewhere();
-    await checkCompany();
   }
+  await account;
+  await checkCompany();
 }
 
 start().catch((err) => showError(`Something went wrong while opening: ${err.message}`));

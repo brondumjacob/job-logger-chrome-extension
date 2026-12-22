@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { parseHTML } from 'linkedom';
 import { readPosting } from '../src/page/job-boards.js';
 import { isGmail, isJobPosting, postingLink, recruiterSearchLink } from '../src/shared/sites.js';
-import { findSalary, findWorkArrangement, localDate, normalize } from '../src/shared/text.js';
+import { findSalary, findWorkArrangement, localDate, normalizeCompany } from '../src/shared/text.js';
 
 const read = (url, body, title = '') =>
   readPosting(parseHTML(`<html><head><title>${title}</title></head><body>${body}</body></html>`).document, url);
@@ -100,7 +100,7 @@ test('pay in free text', () => {
 });
 
 test('text helpers', () => {
-  assert.equal(normalize('  ACME,  Inc. '), 'acme');
+  assert.equal(normalizeCompany('  ACME,  Inc. '), 'acme');
   assert.equal(localDate(new Date(2026, 0, 5, 23)), '2026-01-05');
   assert.equal(findWorkArrangement('On site'), 'On-site');
   assert.equal(findWorkArrangement('office'), '');
@@ -129,6 +129,9 @@ const PAY = [
   ['We raised up to $50K for charity', ''],
   ['A 10k-15k run', ''],
   ['Pay for $250,000,000 funds', ''],
+  ['Funds of $50 - $100 million', ''],
+  ['We manage $500,000,000 - $900,000,000 AUM', ''],
+  ['A $50 - $100 million fund. Pay: $95,000 - $110,000.', '$95,000 - $110,000'],
 ];
 for (const [text, pay] of PAY) test(`pay in "${text}"`, () => assert.equal(findSalary(text), pay));
 
@@ -137,4 +140,15 @@ test('remote work that is ruled out is not remote', () => {
     assert.equal(findWorkArrangement(text), '', text);
   }
   assert.equal(findWorkArrangement('This role is remote. Travel is not needed.'), 'Remote');
+});
+
+test('damaged job data is left blank', () => {
+  const job = read('https://acme.com/job', ld({
+    '@type': 'JobPosting', title: { a: 1 }, hiringOrganization: { name: ['x', {}] }, baseSalary: { value: { minValue: '1e999' } },
+  }));
+  assert.doesNotMatch(JSON.stringify(job), /object Object|∞/);
+});
+
+test('a company site with a two-part ending is named after the company', () => {
+  assert.equal(read('https://careers.acme.co.uk/jobs/1', '<h1>Accountant</h1>').company, 'Acme');
 });

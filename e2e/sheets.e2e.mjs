@@ -10,6 +10,7 @@ before(async () => {
 });
 after(() => extension?.close());
 
+const focused = (popup) => popup.evaluate(() => document.activeElement.id);
 const google = () => extension.worker.evaluate(() => globalThis.google);
 
 test('production: sign in, save, lose the tracker, recover, disconnect', async () => {
@@ -21,6 +22,7 @@ test('production: sign in, save, lose the tracker, recover, disconnect', async (
   await expect(popup, '#alert').toHaveText('Sign in with Google');
   await popup.click('#google');
   await popup.locator('#sign-in').waitFor({ state: 'hidden' });
+  assert.equal(await focused(popup), 'submit');
 
   await popup.click('#submit');
   await expect(popup, '#receipt').toHaveText('Logged');
@@ -31,6 +33,13 @@ test('production: sign in, save, lose the tracker, recover, disconnect', async (
   await popup.fill('#role', 'Controller');
   await popup.click('#submit');
   await expect(popup, '#alert').toHaveText('could not be opened');
+  await set({ offline: true });
+  await popup.click('#alert-action');
+  await expect(popup, '#alert').toHaveText('Could not reach');
+  assert.equal(await focused(popup), 'submit');
+  await set({ offline: false });
+  await popup.click('#submit');
+  await expect(popup, '#alert').toHaveText('could not be opened');
   await popup.click('#alert-action');
   await expect(popup, '#receipt').toHaveText('Logged Controller');
   assert.equal((await google()).created, 2);
@@ -38,6 +47,7 @@ test('production: sign in, save, lose the tracker, recover, disconnect', async (
   await popup.click('#settings-toggle');
   await popup.click('#disconnect');
   await expect(popup, '#account').toHaveText('Disconnected');
+  assert.equal(await focused(popup), 'settings-toggle');
   const reopened = await extension.openPopup(LINKEDIN);
   await reopened.popup.locator('#sign-in').waitFor();
   assert.deepEqual(errors, []);
@@ -74,6 +84,8 @@ test('production: slow and broken connections never lose or double a save', asyn
   const busy = await ready('Busy');
   await busy.click('#submit');
   await busy.locator('main[inert]').waitFor({ state: 'attached' });
+  assert.equal(await busy.innerText('#progress'), 'Saving…');
+  assert.equal(await focused(busy), 'submit');
   assert.equal(await busy.locator('#submit').isDisabled(), true);
   await busy.keyboard.press('Enter');
   await expect(busy, '#receipt').toHaveText('Logged Busy');
@@ -99,9 +111,23 @@ test('production: signing in checks for the company already typed', async () => 
   await popup.locator('#sign-in').waitFor();
   await expect(popup, '#company').toHaveValue(COMPANY);
   assert.equal(await popup.innerText('#company-note'), '');
+  // With the sign-in box above it, the list of recruiters still leaves the form in view.
+  const list = (await extension.openPopup(GMAIL_LIST)).popup;
+  await list.locator('#sign-in').waitFor();
+  await list.locator('.recruiter').first().waitFor();
+  const [bottom, footer] = await list.evaluate(() => ['company', 'submit'].map((id) => document.getElementById(id).getBoundingClientRect()[id === 'submit' ? 'top' : 'bottom']));
+  assert.ok(bottom < footer, `company ends at ${bottom}, button starts at ${footer}`);
   await popup.click('#google');
   await expect(popup, '#company-note').toHaveText(COMPANY);
 });
+
+async function activeUrl(wanted) {
+  let url;
+  for (let i = 0; i < 40 && url !== wanted; i += 1) {
+    url = await extension.worker.evaluate(async () => (await chrome.tabs.query({ active: true }))[0]?.url);
+  }
+  return url;
+}
 
 test('production: a save that fails after moving on is shown on the next page', async () => {
   await set({ delay: 300, offline: true });
@@ -114,6 +140,9 @@ test('production: a save that fails after moving on is shown on the next page', 
   const next = (await extension.openPopup(COMPANY_SITE)).popup;
   await expect(next, '#alert').toHaveText(`Not saved: Moved On at ${COMPANY}.`);
   assert.equal(await next.locator('#alert-action').innerText(), 'Go back to it');
+  await next.click('#alert-action').catch(() => {});
+  assert.equal(await activeUrl(LINKEDIN), LINKEDIN);
+  assert.ok(extension.context.pages().some((page) => page.url() === COMPANY_SITE), 'the page they were on is still open');
   const back = (await extension.openPopup(LINKEDIN)).popup;
   await expect(back, '#role').toHaveValue('Moved On');
 });
@@ -123,4 +152,48 @@ test('production: the recruiter list does not wait for Google', async () => {
   const { popup } = await extension.openPopup(GMAIL_LIST);
   await popup.locator('.recruiter').first().waitFor({ timeout: 1200 });
   await set({ delay: 0 });
+});
+
+test('production: a slow sign-in check never holds up or undoes typing', async () => {
+  const before = await ready('Old draft');
+  await before.close();
+  await set({ tokenDelay: 1500 });
+  const { popup } = await extension.openPopup(LINKEDIN);
+  await popup.waitForFunction(() => document.getElementById('role').value === 'Old draft', null, { timeout: 1000 });
+  await popup.fill('#role', 'Newer');
+  await popup.locator('#open-tracker').waitFor();
+  assert.equal(await popup.locator('#role').inputValue(), 'Newer');
+  await set({ tokenDelay: 0 });
+});
+
+test('production: a lost answer is checked, and never reported as not saved', async () => {
+  await set({ lose: 'reply' });
+  const checked = await ready('Answer Lost');
+  await checked.click('#submit');
+  await expect(checked, '#receipt').toHaveText('Logged Answer Lost');
+  assert.equal((await saved('Answer Lost')).length, 1);
+
+  await set({ lose: 'all' });
+  const unsure = await ready('Unsure');
+  await unsure.click('#submit');
+  await expect(unsure, '#alert').toHaveText('may or may not be saved');
+  assert.doesNotMatch(await unsure.innerText('#alert'), /Not saved/);
+  await set({ lose: '', cut: false });
+});
+
+test('production: an old lookup never replaces a newer one', async () => {
+  const popup = await ready('Anything');
+  await popup.waitForFunction(() => document.getElementById('company-note').textContent);
+  await popup.fill('#company', 'Nobody');
+  await popup.locator('#company').blur();
+  await popup.waitForFunction(() => !document.getElementById('company-note').textContent);
+  await set({ delay: 700 });
+  await popup.fill('#company', COMPANY);
+  await popup.locator('#company').blur();
+  await popup.waitForTimeout(100);
+  await set({ delay: 0 });
+  await popup.fill('#company', 'Nobody else');
+  await popup.locator('#company').blur();
+  await popup.waitForTimeout(900);
+  assert.equal(await popup.innerText('#company-note'), '');
 });

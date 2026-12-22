@@ -52,7 +52,9 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 - **Gmail without the Gmail API** (2026-12): reads the open tab on click through `activeTab`. No new scope, no restricted-scope review, no new warning for current users. The cost is that it depends on Gmail's page structure (the selectors are in `gmail.js`).
 - **`drive.file` scope** (2026-07): only the sheet the extension created. No OAuth verification needed.
 - **Columns are found by header**, so users can move and add columns.
-- **Updating** fills blanks and saves edited fields. Notes are added to, not replaced. The original date stays, except that updating a "Not Yet Applied" row with another status moves both its status and date on.
+- **Updating** fills blanks and saves edited fields, including ones the user emptied. Notes are added to, not replaced. The original date stays, except that updating a "Not Yet Applied" row with another status moves both its status and date on.
+- **Saves with a lost answer**: Google may have stored the row. The tracker is read again to find out; if that fails too, the popup says to check instead of "not saved" (`ERROR.UNSURE`).
+- **Job board hosts stay in the manifest**: reading a page needs only `activeTab`, but the "+" on the icon needs the address of tabs the user has not clicked on. Removing them would remove that published feature.
 - **"Undisclosed" is not one company**: two such rows match only if the recruiter is the same.
 - **Column A needs a heading**: Google appends from the first headed column, so a blank one would shift the row. Logging is refused with an explanation.
 - **Owner-only docs are not published**: `docs/_config.yml` keeps the store listing, checklist and Cloud setup off jobs-logger.com.

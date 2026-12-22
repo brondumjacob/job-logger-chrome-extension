@@ -11,14 +11,32 @@ function decodeOnce(text) {
 }
 
 /** Boards often escape structured data twice: "R&amp;amp;D". */
-export const plain = (value) => clean(decodeOnce(decodeOnce(decodeOnce(clean(value)))));
+export const plain = (value) => (
+  value && typeof value === 'object' ? '' : clean(decodeOnce(decodeOnce(decodeOnce(clean(value)))))
+);
 
-/** Compare names the way a person would: case, spacing and trailing "Inc." do not matter. */
-export const normalize = (value) =>
-  clean(value)
+/** Compare text the way a person would: case, spacing, accents, punctuation and curly quotes do not matter. */
+export const normalize = (value) => clean(
+  String(value ?? '')
+    .normalize('NFKD')
     .toLowerCase()
-    .replace(/[,.]/g, '')
-    .replace(/ (inc|llc|ltd|corp|co)$/, '');
+    .replace(/[\p{M}.'’‘`]/gu, '')
+    .replace(/&/g, ' and ')
+    // The signs in C++ and C# are part of the name.
+    .replace(/(?<![\p{L}\d+#])[+#]|[^\p{L}\d\s+#]/gu, ' '),
+);
+
+const LEGAL_ENDING = /(?<=\S)(?: and)? (co|company|corp|corporation|inc|incorporated|limited|llc|llp|lp|ltd|plc)$/;
+
+/** Acme, Acme Inc. and Acme Corporation are one employer. */
+export function normalizeCompany(value) {
+  const name = normalize(value);
+  const shorter = name.replace(LEGAL_ENDING, '');
+  return shorter === name ? name : normalizeCompany(shorter);
+}
+
+const SHORT_TITLES = { sr: 'senior', jr: 'junior', mgr: 'manager' };
+export const normalizeRole = (value) => normalize(value).replace(/\b(sr|jr|mgr)\b/g, (short) => SHORT_TITLES[short]);
 
 export const titleCase = (slug) =>
   clean(slug.replace(/[-_]+/g, ' ')).replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
@@ -27,6 +45,13 @@ export const titleCase = (slug) =>
 export function localDate(now = new Date()) {
   const part = (n) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${part(now.getMonth() + 1)}-${part(now.getDate())}`;
+}
+
+/** barclays.co.uk is "barclays", not "co". */
+export function siteLabel(hostname) {
+  const parts = hostname.toLowerCase().split('.');
+  const twoPartEnding = parts.length > 2 && parts.at(-1).length === 2 && /^(co|com|org|net|ac|gov)$/.test(parts.at(-2));
+  return parts.at(twoPartEnding ? -3 : -2) ?? '';
 }
 
 export function hostMatches(hostname, domain) {
@@ -55,12 +80,18 @@ const LONGEST_WORD = 80;
 export const readable = (text) =>
   String(text ?? '').slice(0, LONGEST_TEXT).replace(/\S+/g, (word) => (word.length > LONGEST_WORD ? '' : word));
 
+/** "$50 - $100 million funds" and "$900,000,000 AUM" are about the firm. */
+const AFTER_FUND_SIZE = /^\s*(?:[MB]\b|MM\b|bn\b|million|billion|trillion|AUM\b|in assets|(?:of )?assets under)/i;
+const MILLIONS = /\d,\d{3},\d{3}/;
+
 /** Find pay in free text: a range, or one amount with a period such as "per year". */
 export function findSalary(text) {
   const safe = readable(text);
   for (const pattern of [RANGE, SINGLE, BARE_RANGE, BEFORE_PAY, AFTER_PAY]) {
-    const match = safe.match(pattern);
-    if (match) return clean(match[1] ?? match[0]);
+    for (const match of safe.matchAll(new RegExp(pattern, 'gi'))) {
+      const fundSize = MILLIONS.test(match[0]) || AFTER_FUND_SIZE.test(safe.slice(match.index + match[0].length));
+      if (!fundSize) return clean(match[1] ?? match[0]);
+    }
   }
   return '';
 }

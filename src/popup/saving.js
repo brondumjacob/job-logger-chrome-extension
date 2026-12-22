@@ -9,27 +9,32 @@ import { parseUrl } from '../shared/sites.js';
 import { refreshAccount } from './account.js';
 import { $, setText } from './dom.js';
 import { clearEdited, readForm, snapshot, validate } from './form.js';
-import { clearResult, setButton, showError, showReceipt } from './messages.js';
+import { canSave, clearResult, setButton, showError, showReceipt } from './messages.js';
 import { dropDraft, keepDraftFor } from './page.js';
 import { state } from './state.js';
 import { describe } from './tracked.js';
 import { ask } from './worker.js';
 
-const PENDING_LIMIT = 60_000;
+/** Longer than the worker can take: reading, saving and checking wait up to 20 seconds each. */
+const PENDING_LIMIT = 90_000;
 const LABELS = {
   dateApplied: 'date applied', workArrangement: 'work arrangement', keyDetails: 'key details', nextSteps: 'next steps', url: 'link',
 };
 
 /** Nothing can be edited mid-save: the edit would be in neither the row nor the receipt. */
 function lock(label) {
+  const { activeElement } = document;
   clearResult();
   setButton(label);
-  const { activeElement } = document;
+  $('progress').textContent = label;
   document.querySelector('main').inert = true;
+  $('submit').focus();
   return () => {
     document.querySelector('main').inert = false;
     setButton();
-    activeElement?.focus();
+    $('progress').textContent = '';
+    // The control that started this may be gone, such as an offer in the last error.
+    if (activeElement !== document.body && activeElement?.checkVisibility()) activeElement.focus();
   };
 }
 
@@ -52,9 +57,12 @@ async function showSaved(text) {
 }
 
 function describeUpdate({ updated, status }, data) {
-  const names = updated.map((key) => LABELS[key] ?? key).join(', ');
+  const list = (keys) => keys.map((key) => LABELS[key] ?? key).join(', ');
+  const emptied = updated.filter((key) => key !== 'notes' && !data[key]);
+  const filled = updated.filter((key) => !emptied.includes(key));
+  const changes = [filled.length && `Updated ${list(filled)}.`, emptied.length && `Cleared ${list(emptied)}.`].filter(Boolean);
   const kept = status !== data.status ? ` Its status stays “${status}”. To change it, pick a status here and update again.` : '';
-  return `${updated.length ? `Updated ${names}.` : 'Nothing to update.'}${kept}`;
+  return `${changes.join(' ') || 'Nothing to update.'}${kept}`;
 }
 
 async function showResult(result, data) {
@@ -67,6 +75,9 @@ async function showResult(result, data) {
     await showSaved(`Logged ${data.role} at ${data.company} as ${data.status}.`);
   }
 }
+
+/** Never call a save lost when it may have landed. */
+const verdict = (code) => (code === ERROR.UNSURE ? 'Please check' : 'Not saved');
 
 function showFailure({ code, message }) {
   if (code === ERROR.AUTH) {
@@ -109,7 +120,7 @@ function askAboutDuplicate(entry) {
 
 export async function submit(event) {
   event.preventDefault();
-  if ($('submit').disabled || !validate(readForm())) return;
+  if (!canSave() || !validate(readForm())) return;
   await save('Saving…', 'LOG');
 }
 
@@ -146,25 +157,36 @@ export async function resumeSave(previous) {
     unlock();
   }
   if (outcome?.state === SAVE.DONE) await showResult(outcome.result, outcome.form.values);
-  else if (outcome) showFailure({ code: outcome.code, message: `Not saved. ${outcome.error}` });
+  else if (outcome) showFailure({ code: outcome.code, message: `${verdict(outcome.code)}. ${outcome.error}` });
   else showError('The last save did not finish. Check your tracker before logging this again.');
   await markShown();
+}
+
+/** Go to the tab the save came from, or open its page again. The current page is left alone. */
+async function showTab(tabId, url) {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (tab?.url !== url) {
+    await chrome.tabs.create({ url });
+    return;
+  }
+  await chrome.tabs.update(tabId, { active: true });
+  await chrome.windows.update(tab.windowId, { focused: true });
 }
 
 /** A save that went wrong after its tab moved on is shown on whichever page comes next. */
 export async function showProblemElsewhere() {
   const problem = (await unseenProblems()).at(-1);
   if (!problem) return;
-  const { url, tabId, form, error, result } = problem;
+  const { url, tabId, form, code, error, result } = problem;
   const reason = result?.duplicate ? 'It is already in your tracker.' : error;
   const goBack = {
     label: 'Go back to it',
-    run: () => {
-      chrome.tabs.update(state.tab.id, { url });
+    run: async () => {
+      await showTab(tabId, url);
       window.close();
     },
   };
-  showError(`Not saved: ${form.values.role} at ${form.values.company}. ${reason}`, parseUrl(url) ? goBack : undefined);
+  showError(`${verdict(code)}: ${form.values.role} at ${form.values.company}. ${reason}`, parseUrl(url) ? goBack : undefined);
   await keepDraftFor(url, form);
   await chrome.storage.session.remove(saveKey(url));
   const { url: tabUrl } = await chrome.tabs.get(tabId).catch(() => ({}));

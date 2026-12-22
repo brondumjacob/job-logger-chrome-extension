@@ -23,9 +23,12 @@ export function showError(message, action) {
 }
 
 export function setButton(label = '') {
-  $('submit').disabled = Boolean(label);
+  // Not "disabled", which would drop keyboard focus in the middle of a save.
+  $('submit').setAttribute('aria-disabled', String(Boolean(label)));
   $('submit').textContent = label || 'Log application';
 }
+
+export const canSave = () => $('submit').getAttribute('aria-disabled') !== 'true';
 
 export function showReceipt(text) {
   clearResult();

@@ -54,12 +54,12 @@ function readThread(doc, url, heading, messages) {
   const subject = clean(heading.textContent);
   const latest = messages.at(-1);
   // Details are often in an earlier message from the same person.
-  const body = messages
+  const earlier = messages
+    .slice(0, -1)
     .filter(({ senderEmail }) => senderEmail === latest.senderEmail)
     .map((message) => message.body)
-    .reverse()
-    .join('\n');
-  const result = readRecruiterEmail({ ...latest, subject, body });
+    .reverse();
+  const result = readRecruiterEmail({ ...latest, subject, earlier });
   return { ...result, subject, date: latest.date, url: threadLink(url, heading.dataset.legacyThreadId) };
 }
 

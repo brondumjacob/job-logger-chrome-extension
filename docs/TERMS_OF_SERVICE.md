@@ -39,7 +39,3 @@ If these terms change, the effective date above will be updated. Continued use o
 ## Contact
 
 Questions about these terms: jacob.t.brondum@gmail.com
-
----
-
-*This is standard boilerplate for a free, no-account, no-payment extension — not legal advice. If you want it reviewed for anything higher-stakes (e.g. before scaling usage or adding paid features), have an attorney look at it.*

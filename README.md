@@ -24,7 +24,7 @@ That is a development build: no Google sign-in, and rows are kept in the browser
 
 ## Gmail
 
-Open an email, then click the extension icon. It reads the message on your screen, only at that moment, and keeps nothing until you press **Log application**. It does not use the Gmail API and cannot see the rest of your mailbox.
+Open an email, then click the extension icon. It reads the message on your screen, only at that moment. The form it fills in, not the message, is kept in the browser until you save it or close Chrome, so nothing is lost if the popup closes. Nothing is sent anywhere until you press **Log application**. It does not use the Gmail API and cannot see the rest of your mailbox.
 
 - On a list of emails it shows the likely recruiters. Choose one to fill in the form from its preview.
 - When a recruiter does not name the client, it says so instead of guessing. You can log it as "Undisclosed".

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
+import { localDate } from '../src/shared/text.js';
 import { expect } from './expect.mjs';
 import { CLOSED_PAGE, COMPANY_SITE, GMAIL_LIST, GMAIL_MESSAGE, GMAIL_OTHER, LINKEDIN, openExtension } from './harness.mjs';
 
@@ -147,6 +148,10 @@ test('applying to a job a recruiter wrote about updates its status', async () =>
   await expect(lead.popup, '#company').toHaveValue('Golub Capital');
   await lead.popup.click('#submit');
   await expect(lead.popup, '#receipt').toHaveText('as Not Yet Applied');
+  await extension.worker.evaluate(async () => {
+    const { devRows } = await chrome.storage.local.get('devRows');
+    await chrome.storage.local.set({ devRows: devRows.map((row) => row.with(1, '2026-01-02')) });
+  });
 
   const { popup } = await extension.openPopup(COMPANY_SITE);
   await expect(popup, '#page-note').toHaveText('may not be');
@@ -156,7 +161,7 @@ test('applying to a job a recruiter wrote about updates its status', async () =>
   await popup.click('#duplicate-update');
   await expect(popup, '#receipt').toHaveText('Updated');
   assert.match(await popup.innerText('#receipt'), /status/);
-  assert.equal((await rows())[0][0], 'Applied');
+  assert.deepEqual((await rows())[0].slice(0, 2), ['Applied', localDate()]);
 
   // A status that is kept is said, never passed over.
   await lead.popup.fill('#notes', 'Emailed again');
@@ -194,6 +199,7 @@ test('an email that is not from a recruiter can be used anyway', async () => {
   await expect(popup, '#page-note').toHaveText('does not look like');
   assert.equal(await value(popup, 'recruiter'), '');
   await popup.click('#use-anyway');
+  assert.equal(await focused(popup), 'company');
   assert.match(await value(popup, 'recruiter'), /^Jo Kim/);
   assert.equal(await popup.locator('#use-anyway').isVisible(), false);
 });
@@ -220,4 +226,70 @@ test('“Undisclosed” is offered again after reopening', async () => {
   const again = (await extension.openPopup(GMAIL_LIST)).popup;
   await again.locator('#undisclosed').click();
   assert.equal(await value(again, 'company'), 'Undisclosed');
+});
+
+test('a long recruiter list leaves the form in view and marks known recruiters', async () => {
+  const lead = await extension.openPopup(GMAIL_MESSAGE);
+  await expect(lead.popup, '#company').toHaveValue('Golub Capital');
+  await lead.popup.click('#submit');
+  await expect(lead.popup, '#receipt').toHaveText('Logged');
+
+  const row = (i) => `<tr class="zA"><td class="yW"><span email="${i ? `r${i}` : 'dana'}@northsidesearch.com" name="Recruiter ${i}">R</span></td>
+    <td><span class="bog"><span data-legacy-thread-id="c${i}">Fund Accountant role</span></span><span class="y2"> - My client is hiring</span></td></tr>`;
+  const inbox = `<title>Inbox - me@example.com - Gmail</title><table>${Array.from({ length: 11 }, (_, i) => row(i)).join('')}</table>`;
+  const { popup } = await extension.openPopup(GMAIL_LIST, inbox);
+  await expect(popup, '#recruiter-hint').toHaveText('3 more in this view');
+  assert.equal(await popup.locator('.recruiter').count(), 8);
+  await expect(popup, '.recruiter >> nth=0').toHaveText('In tracker');
+  assert.equal(await popup.locator('.recruiter .badge').count(), 1);
+  const { bottom, footer } = await popup.evaluate(() => ({
+    bottom: document.getElementById('company').getBoundingClientRect().bottom,
+    footer: document.querySelector('footer').getBoundingClientRect().top,
+  }));
+  assert.ok(bottom <= footer, `company ends at ${bottom}, footer starts at ${footer}`);
+});
+
+test('searching Gmail opens the search and closes the popup', async () => {
+  const { popup, page } = await extension.openPopup(GMAIL_LIST);
+  await popup.locator('#recruiter-search').waitFor();
+  const closed = popup.waitForEvent('close');
+  await popup.click('#recruiter-search').catch(() => {});
+  await closed;
+  await page.waitForURL(/#search\//);
+});
+
+test('a save that never finished is not called saved or lost', async () => {
+  await extension.worker.evaluate((url) => chrome.storage.session.set({
+    [`save:${url}`]: { state: 'pending', startedAt: Date.now() - 89_500, tabId: 1, form: { values: { role: 'Kept' }, edited: ['role'] } },
+  }), LINKEDIN);
+  const { popup } = await extension.openPopup(LINKEDIN);
+  await expect(popup, '#submit').toHaveText('Saving…');
+  await expect(popup, '#alert').toHaveText('Check your tracker before logging this again');
+  assert.equal(await value(popup, 'role'), 'Kept');
+});
+
+test('emptying a field and updating empties it in the row', async () => {
+  const { popup } = await extension.openPopup(LINKEDIN);
+  await popup.fill('#nextSteps', 'Call back');
+  await popup.click('#submit');
+  await expect(popup, '#receipt').toHaveText('Logged');
+  await popup.fill('#nextSteps', '');
+  await popup.click('#submit');
+  await popup.click('#duplicate-update');
+  await expect(popup, '#receipt').toHaveText('Cleared next steps.');
+  assert.equal((await rows())[0][11], '');
+});
+
+test('keyboard focus is always visible', async () => {
+  const { popup } = await extension.openPopup(LINKEDIN);
+  await expect(popup, '#company').toHaveValue('3 Bridge Networks');
+  await popup.locator('#company').focus();
+  for (let i = 0; i < 16; i += 1) {
+    const [id, outline] = await popup.evaluate(() => {
+      const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement);
+      return [document.activeElement.id, `${outlineStyle} ${outlineWidth}`];
+    });
+    if (id) assert.equal(outline, 'solid 2px', id);
+    await popup.keyboard.press('Tab');
+  }
 });

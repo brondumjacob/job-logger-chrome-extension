@@ -44,5 +44,5 @@ The Chrome Web Store is the only deploy target, and uploading is manual. See `do
 - No new permission, host or OAuth scope without the owner's yes. A new host turns the extension off for current users until they accept it.
 - The privacy policy and store disclosures change in the same commit as the behaviour they describe.
 - Text from pages and emails is untrusted: write it with `textContent`, and save it as literal text so it cannot run as a formula.
-- An update never blanks a cell and never replaces one the user did not edit.
+- An update never changes a cell the user did not edit. It blanks one only when the user emptied that field, and says so.
 - When a recruiter does not name the company, leave it blank. Do not guess.

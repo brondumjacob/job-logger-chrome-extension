@@ -4,7 +4,7 @@
  */
 
 import { COLUMNS, DEFAULTS, ERROR, LEAD_STATUS, UNNAMED_COMPANY } from '../shared/constants.js';
-import { clean, localDate, normalize } from '../shared/text.js';
+import { clean, localDate, normalize, normalizeCompany, normalizeRole } from '../shared/text.js';
 
 export class TrackerError extends Error {
   constructor(code, message) {
@@ -42,13 +42,16 @@ const emailIn = (text) => text.toLowerCase().match(/[\w.+-]+@[\w.-]+\w/)?.[0] ??
 const recruiterOf = ({ recruiter = '' }) => emailIn(recruiter) || normalize(recruiter);
 
 /** Two recruiters who both hide their client are not known to have the same one. */
-const sameCompany = (a, b) => normalize(a.company) === normalize(b.company)
+const sameCompany = (a, b) => normalizeCompany(a.company) === normalizeCompany(b.company)
   && (normalize(a.company) !== normalize(UNNAMED_COMPANY) || recruiterOf(a) === recruiterOf(b));
-const sameJob = (a, b) => sameCompany(a, b) && normalize(a.role) === normalize(b.role);
+const sameJob = (a, b) => sameCompany(a, b) && normalizeRole(a.role) === normalizeRole(b.role);
+
+/** Whole lines only: "offer" is news even if an older note says "no offer yet". */
+const hasLines = (notes, lines) => `\n${notes}\n`.includes(`\n${lines}\n`);
 
 function mergeNotes(existing, incoming, { touched, link }) {
   const notes = [];
-  if (incoming.notes && (touched.has('notes') || !existing.notes) && !existing.notes.includes(incoming.notes)) {
+  if (incoming.notes && (touched.has('notes') || !existing.notes) && !hasLines(existing.notes, incoming.notes)) {
     notes.push(incoming.notes);
   }
   // Two recruiters on one job is exactly what a candidate needs to see later.
@@ -88,7 +91,7 @@ export function createTracker(store) {
     },
 
     async log(data) {
-      const { columns, width, startsBlank } = await load();
+      const { columns, entries, width, startsBlank } = await load();
       if (startsBlank) {
         // Google starts new rows at the first column with a heading, which would shift every cell.
         throw new TrackerError(ERROR.LAYOUT, 'Column A of your tracker has no heading. Add one or delete the column, then try again.');
@@ -99,11 +102,11 @@ export function createTracker(store) {
       }
       const row = Array(width).fill(null);
       for (const [key, index] of Object.entries(columns)) row[index] = String(entry[key] ?? '').trim();
-      await store.appendRow(row);
+      await store.appendRow(row, entries.length + 1);
     },
 
     /**
-     * Fill blanks and save what the user edited. Everything else in the row
+     * Fill blanks and save what the user edited or emptied. Everything else in the row
      * stays as it is, except that a lead the user has now applied to moves on
      * to the new status and date.
      * @returns {Promise<{updated: string[], status: string}>} what changed, and the row's status now
@@ -118,7 +121,8 @@ export function createTracker(store) {
       const changes = {};
       for (const { key } of COLUMNS) {
         const value = String(data[key] ?? '').trim();
-        const wanted = value && (edited.has(key) || !existing[key]);
+        // An edited field counts even when it was emptied.
+        const wanted = edited.has(key) || (value && !existing[key]);
         if (!KEEP_ON_UPDATE.has(key) && wanted && value !== existing[key]) changes[key] = value;
       }
       if (normalize(existing.status) === normalize(LEAD_STATUS) && data.status && data.status !== existing.status) {

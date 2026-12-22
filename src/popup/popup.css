@@ -111,13 +111,15 @@ input[aria-invalid='true'] { border-color: var(--error); }
 .hint { color: var(--muted); font-size: 12px; }
 .note, .alert, .receipt, #duplicate-text, #account { overflow-wrap: anywhere; }
 
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 /* ---- buttons ---- */
 
 button { font: inherit; cursor: pointer; }
-button:disabled { opacity: 0.6; cursor: default; }
+button:disabled, button[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .primary, .secondary, .danger, .quiet { width: 100%; padding: 8px 12px; border-radius: 8px; font-weight: 600; }
 .primary { padding-block: 10px; border: 1px solid transparent; background: var(--primary); color: #fff; }
-.primary:hover:enabled { background: var(--primary-hover); }
+.primary:hover:not([aria-disabled='true']) { background: var(--primary-hover); }
 .secondary { border: 1px solid var(--control-border); background: var(--bg); color: var(--ink-soft); }
 .secondary:hover:enabled { background: var(--surface); }
 .danger { border: 1px solid var(--error); background: var(--bg); color: var(--error); }
@@ -143,7 +145,9 @@ a { color: inherit; }
 /* ---- recruiters ---- */
 
 #recruiters { display: grid; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-#recruiter-list { display: grid; padding: 0; list-style: none; }
+/* Four rows and part of the next, so the form stays in view and more is hinted at. */
+#recruiter-list { display: grid; max-height: 232px; padding: 2px; overflow-y: auto; list-style: none; }
+#sign-in:not([hidden]) ~ #recruiters #recruiter-list { max-height: 128px; }
 #recruiter-list li + li { border-top: 1px solid var(--border); }
 .recruiter {
   display: grid;

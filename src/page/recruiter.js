@@ -3,7 +3,7 @@
  * about. Pure text in, plain fields out: no page access, no network.
  */
 
-import { clean, findSalary, findWorkArrangement, normalize, readable, titleCase } from '../shared/text.js';
+import { clean, findSalary, findWorkArrangement, normalizeCompany, readable, siteLabel, titleCase } from '../shared/text.js';
 
 const FREE_MAIL = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|proton|protonmail|msn)$/;
 
@@ -56,10 +56,7 @@ const LIKELY = 4;
 // ---- who ----
 
 function domainLabel(address) {
-  const parts = (address.split('@')[1] ?? '').toLowerCase().split('.');
-  // barclays.co.uk is "barclays", not "co".
-  const twoPartEnding = parts.length > 2 && parts.at(-1).length === 2 && /^(co|com|org|net|ac|gov)$/.test(parts.at(-2));
-  const label = parts.at(twoPartEnding ? -3 : -2) ?? '';
+  const label = siteLabel(address.split('@')[1] ?? '');
   return FREE_MAIL.test(label) || HIRING_SOFTWARE.test(label) ? '' : label;
 }
 
@@ -126,13 +123,13 @@ const AFTER_A_NAME = /^(?:$|[^\S\n]*[^\w\s]|\s*\n|\s+(?:is|are|has|have|was|will
 const ABOUT_THE_READER = /\b(?:your|you are|you were|you['’]re|I am an?|I['’]m an?|I was an?)\b[^.!?\n]*$/i;
 
 function findCompany(text, patterns, { firm, senderName }) {
-  const taken = [firm, senderName, senderName.split(' ')[0]].map(normalize);
+  const taken = [firm, senderName, senderName.split(' ')[0]].map(normalizeCompany);
   for (const pattern of patterns) {
     for (const match of text.matchAll(pattern)) {
       const name = clean(match[1]).replace(/[,]+$/, '').replace(/\s+(and|of|&)$/, '');
       const before = text.slice(Math.max(0, match.index - 80), match.index);
       const rest = text.slice(match.index + match[0].length);
-      const wrong = NOT_A_COMPANY.test(name) || taken.includes(normalize(name)) || AGENCY_WORDS.test(name)
+      const wrong = NOT_A_COMPANY.test(name) || taken.includes(normalizeCompany(name)) || AGENCY_WORDS.test(name)
         || !AFTER_A_NAME.test(rest) || (pattern !== patterns[0] && ABOUT_THE_READER.test(before));
       if (!wrong) return name;
     }
@@ -154,11 +151,13 @@ function withoutSignature(body, name) {
 }
 
 /**
- * @param {{senderName: string, senderEmail: string, subject: string, body: string}} email
+ * @param {{senderName: string, senderEmail: string, subject: string, body: string, earlier?: string[]}} email
+ *   `earlier` holds the same person's previous messages, newest first
  */
-export function readRecruiterEmail({ senderName, senderEmail, subject: rawSubject, body: rawBody }) {
+export function readRecruiterEmail({ senderName, senderEmail, subject: rawSubject, body: rawBody, earlier = [] }) {
   const subject = clean(readable(rawSubject));
-  const body = readable(rawBody);
+  const bodies = [rawBody, ...earlier].map(readable);
+  const body = bodies.join('\n');
   const address = clean(senderEmail).toLowerCase();
   // LinkedIn InMail arrives from a shared address, so only the name is theirs.
   const relay = /@(\w+\.)?linkedin\.com$/.test(address) && /inmail|hit-reply|messag/i.test(address);
@@ -167,7 +166,8 @@ export function readRecruiterEmail({ senderName, senderEmail, subject: rawSubjec
   const label = relay ? '' : domainLabel(address);
   const firm = spellOut(label, body);
   const agency = !JOB_BOARDS.test(label) && (AGENCIES.includes(label) || [label, firm].some((part) => AGENCY_WORDS.test(part)));
-  const message = withoutSignature(body, name);
+  // Every message has its own signature.
+  const message = bodies.map((part) => withoutSignature(part, name)).join('\n');
   const role = findRole(subject) || findRole(message);
 
   const facts = { address, label, senderName: name, text, agency, relay, role };

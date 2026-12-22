@@ -62,7 +62,7 @@
       "refersTo": "button-secondary",
       "description": "White bordered action, used for the modal's 'Log Anyway' choice.",
       "html": "<button class=\"ds-btn-secondary\">Log Anyway (Add New)</button>",
-      "css": ".ds-btn-secondary { padding: 10px; background: #ffffff; color: #3f3632; border: 1px solid #dfd5d1; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; } .ds-btn-secondary:hover { background: #faf3f1; }"
+      "css": ".ds-btn-secondary { padding: 10px; background: #ffffff; color: #3f3632; border: 1px solid #978680; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; } .ds-btn-secondary:hover { background: #faf3f1; }"
     },
     {
       "name": "Danger Button",
@@ -70,7 +70,7 @@
       "refersTo": "button-danger",
       "description": "Disconnect / destructive action inside the settings panel. Disables when nothing is connected.",
       "html": "<button class=\"ds-btn-danger\">Disconnect Google Sheets</button>",
-      "css": ".ds-btn-danger { width: 100%; padding: 8px; background: #ffffff; color: #a50013; border: 1px solid #f97770; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-btn-danger:hover:not(:disabled) { background: #ffe6e3; } .ds-btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }"
+      "css": ".ds-btn-danger { width: 100%; padding: 8px; background: #ffffff; color: #a50013; border: 1px solid #a50013; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-btn-danger:hover:not(:disabled) { background: #ffe6e3; } .ds-btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }"
     },
     {
       "name": "Input Field",
@@ -92,9 +92,9 @@
       "name": "Semantic Banner",
       "kind": "custom",
       "refersTo": null,
-      "description": "Tinted, bordered status banner — warning/error/success variants, the system's primary state-communication device. \"Connected\" now shares the success/green family rather than its own blue.",
+      "description": "Tinted status banner, no border — warning/error/success variants, the system's primary state-communication device. \"Connected\" now shares the success/green family rather than its own blue.",
       "html": "<div class=\"ds-banner ds-banner--success\">Application logged successfully!</div>",
-      "css": ".ds-banner { border-radius: 8px; padding: 9px 12px; font-size: 13px; } .ds-banner--warning { background: #fcedcd; border: 1px solid #d4a73e; color: #6d4400; } .ds-banner--error { background: #ffe6e3; border: 1px solid #f97770; color: #a50013; } .ds-banner--success { background: #ddf6e4; border: 1px solid #68b986; color: #00582c; }"
+      "css": ".ds-banner { border-radius: 8px; padding: 9px 12px; font-size: 13px; } .ds-banner--warning { background: #fcedcd; color: #6d4400; } .ds-banner--error { background: #ffe6e3; border: 1px solid #a50013; color: #a50013; } .ds-banner--success { background: #ddf6e4; color: #00582c; }"
     },
     {
       "name": "Toast",
@@ -110,7 +110,7 @@
     "overview": "The redesign replaces the generic navy-gradient-on-slate look (the prior baseline, now retired) with a warm terracotta accent on a neutral, near-white ground — the palette of a well-kept field instrument, not a SaaS dashboard. The extension's whole job is to take something that just happened (reading a job posting) and stamp it into permanent record; the visual system leans into that with a literal checkmark-through-a-briefcase mark carried from the toolbar icon into the popup header, and a single warm terracotta used sparingly for exactly the actions that 'confirm' something (the submit button, the primary modal action, focus rings) while everything else stays a calm, warm-tinted neutral. This is explicitly what the interface should NOT look like: another gradient-header B2B tool, another blue-accent dashboard, another pastel-banner-for-every-state template — the previous system named all three by name as anti-references, and this system replaces every instance of them.",
     "keyCharacteristics": [
       "One committed brand color (terracotta) carrying roughly 5-10% of the surface — the submit button, the header/toolbar icon mark, focus rings, and the primary modal action. Restrained, not decorative.",
-      "Confirmation states (auto-detected fields, the connected-to-Sheets banner, the success banner) all share one green, unifying \"this is good, this is confirmed\" into a single hue instead of splitting blue/green as the old system did.",
+      "Confirmation states (auto-detected fields, the In tracker mark, the receipt after saving) all share one green, unifying \"this is good, this is confirmed\" into a single hue instead of splitting blue/green as the old system did.",
       "Warm-tinted neutrals throughout (bg, surface, border, ink all carry a faint chroma toward the terracotta hue) instead of the old cool slate-gray family — subtle cohesion, not a \"warm theme.\"",
       "Flat by default; the only shadows are the submit-button hover lift and the duplicate modal's overlay, unchanged from the prior system's discipline.",
       "System font stack, no display type — unchanged; the popup format still has no room for a hero moment."

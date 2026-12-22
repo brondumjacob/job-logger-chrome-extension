@@ -46,6 +46,8 @@ export const ERROR = {
   LAYOUT: 'layout',
   CHANGED: 'changed',
   OFFLINE: 'offline',
+  /** Google stopped answering after a save was sent, so nobody knows if it landed. */
+  UNSURE: 'unsure',
   OTHER: 'other',
 };
 

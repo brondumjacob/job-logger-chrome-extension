@@ -101,6 +101,7 @@ export async function showOpenEmail(email) {
       $('use-anyway').hidden = true;
       showNote('');
       fillFromEmail(email);
+      $('company').focus();
       checkCompany();
     };
     return;

@@ -31,7 +31,7 @@
 
   <main>
     <section class="panel" id="settings" aria-label="Settings" hidden>
-      <p id="account" role="status"></p>
+      <p id="account" role="status">Checking Google Sheets…</p>
       <button class="secondary" id="gmail-search" type="button">Search Gmail for recruiters</button>
       <button class="danger" id="disconnect" type="button">Disconnect Google Sheets</button>
     </section>
@@ -125,6 +125,7 @@
   </main>
 
   <footer>
+    <p class="unseen" id="progress" role="status"></p>
     <div class="alert" id="alert" role="alert" hidden><span id="alert-text"></span> <button class="link" id="alert-action" type="button" hidden></button></div>
     <div class="receipt" id="receipt" role="status" tabindex="-1"><span id="receipt-text"></span> <a id="receipt-link" target="_blank" rel="noopener noreferrer" hidden>Open tracker</a></div>
     <button class="primary" id="submit" type="submit" form="job">Log application</button>
@@ -133,7 +134,7 @@
   <dialog id="duplicate" aria-labelledby="duplicate-title" aria-describedby="duplicate-text duplicate-hint">
     <h2 id="duplicate-title">Already in your tracker</h2>
     <p id="duplicate-text"></p>
-    <p class="hint" id="duplicate-hint">Updating keeps this row. It adds your notes below the ones there, saves the other fields you changed and fills in blanks. If you had not applied yet, the status and date are updated too.</p>
+    <p class="hint" id="duplicate-hint">Updating keeps this row. It adds your notes below the ones there, saves the other fields you changed or emptied and fills in blanks. If you had not applied yet, the status and date are updated too.</p>
     <button class="primary" id="duplicate-update" type="button">Update that row</button>
     <button class="secondary" id="duplicate-new" type="button">Log as a new row</button>
     <button class="quiet" id="duplicate-cancel" type="button">Cancel</button>
