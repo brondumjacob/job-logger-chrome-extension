@@ -41,3 +41,12 @@ keys/extension-key.pem
 
 # CWS upload package (built by npm run package:cws — has "key" stripped)
 job-application-logger-cws.zip
+
+# Leftovers from older packaging runs, and saved pages and mail
+.cws-build-tmp-*
+*.zip
+*.zip.old.*
+*.eml
+/Extensions*.html
+keys/*
+!keys/extension-id.txt

@@ -1,17 +1,29 @@
 {
   "name": "job-logger-chrome-extension",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Chrome extension to log job applications to Google Sheets",
   "private": true,
+  "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "build": "vite build && node scripts/build.js",
-    "build:prod": "node scripts/build-prod.mjs",
-    "package:cws": "node scripts/package-for-cws.mjs",
-    "preview": "vite preview"
+    "build": "node scripts/build.mjs",
+    "build:prod": "node scripts/build.mjs --prod",
+    "package:cws": "node scripts/package.mjs",
+    "lint": "eslint .",
+    "test": "node --test tests/*.test.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/popup/**' --test-coverage-lines=90 tests/*.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 e2e/*.e2e.mjs",
+    "check": "npm run lint && npm run coverage && npm run test:e2e"
   },
   "devDependencies": {
-    "@types/chrome": "^0.0.254",
-    "vite": "^5.0.10"
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "linkedom": "^0.18.15",
+    "playwright": "^1.65.1"
   }
 }
