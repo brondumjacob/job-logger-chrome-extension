@@ -53,9 +53,12 @@ npm run build
    - **Developer contact email**: Your email
 5. Click **Save and Continue**
 6. On **Scopes** page, click **Add or Remove Scopes**
-   - Search for `spreadsheets`
-   - Check `https://www.googleapis.com/auth/spreadsheets`
+   - Search for `drive.file`
+   - Check `https://www.googleapis.com/auth/drive.file`
    - Click **Update**
+   - (As of 2026-07-15 this replaced the broader `spreadsheets` scope —
+     see the correction in `docs/PUBLISHING_CHECKLIST.md`. `drive.file` is
+     non-sensitive, so it requires no OAuth verification at all.)
 7. Click **Save and Continue** through remaining screens
 8. Under **Test users**, add your Google account
 
@@ -82,7 +85,7 @@ Open `manifest.json` and update the `oauth2` section:
 "oauth2": {
   "client_id": "YOUR_ACTUAL_CLIENT_ID.apps.googleusercontent.com",
   "scopes": [
-    "https://www.googleapis.com/auth/spreadsheets"
+    "https://www.googleapis.com/auth/drive.file"
   ]
 }
 ```

@@ -3,7 +3,7 @@
 
 # Privacy Policy — Job Application Logger
 
-**Effective date:** 2026-07-11
+**Effective date:** 2026-07-15
 **Contact:** jacob.t.brondum@gmail.com *(confirm this is the email you want listed publicly — it will appear in the Chrome Web Store listing and the Google OAuth consent screen)*
 
 This document describes what Job Application Logger ("the extension") does with data, verified directly against the extension's source code as of 2026-07-11 — not boilerplate.
@@ -38,10 +38,18 @@ The only network requests this extension makes are to `sheets.googleapis.com` �
 
 Job Application Logger's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. Specifically:
 
-- We only request the `spreadsheets` scope, used solely to create and write rows to a spreadsheet you control.
+- We only request the `drive.file` scope, which is limited to the single spreadsheet the extension itself creates in your Drive ("Job Application Tracker") — it cannot see, open, or modify any other file in your Google Drive.
 - We do not use this data for advertising.
 - We do not allow humans to read this data except in direct response to your own actions (e.g., if you contact us for support about a specific issue), or to comply with applicable law.
 - We do not transfer this data to any third party.
+
+## Data protection and security
+
+- **Encryption in transit:** every request the extension makes goes directly from your browser to Google's own API endpoint (`sheets.googleapis.com`) over HTTPS/TLS. There is no intermediate server, so your data is never transmitted to, or stored on, any infrastructure we control.
+- **Encryption at rest:** your application data lives in your own Google Sheet and in Google's storage, protected by Google's own at-rest encryption and access controls — the same protection as any file in your Drive.
+- **Credential handling:** the OAuth access token used to write to your sheet is managed entirely by Chrome's built-in `identity` API. We never see, log, or store this token — it is never transmitted to a developer-owned server, because none exists.
+- **Local/testing mode:** in developer/testing mode, data is written only to `chrome.storage.local`, which Chrome encrypts at rest on your device and never syncs off of it.
+- **Least-privilege access:** the `drive.file` scope limits the extension to files it creates itself, so even in the event of a compromised token, exposure is limited to that one spreadsheet rather than your entire Drive.
 
 ## Data retention and deletion
 

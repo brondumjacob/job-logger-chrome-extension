@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Job Application Logger",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj9m5g7thUYXrwua321HbiLcPAcNy8ovDh5nE9XqUNaGNanOVOCFZAORHh5UrNBug+p3sXc9qrMQ5xkXgARfkXddJ9NdSQWbn9IH0TC3zVTeR2UhF1CUMmW44ZAuj07RrtyFEvDU/enPSe16MpWkjPRVI1S78MbICaz+Wm5vvkGFTmOSMwHLm34cr7ZyP6bGyxZznjTFWVf3jbFo/kWu982TyF+TAgJLU6h8RPVucTHPKzIUhWbjzMP/nvSStK7RAT4xG2J9GTaX/p/jnCzU/jSCBs6s+8P2jyQtfX469eMH4uvC3VctkA+ZqxB5twTszzadewy3GGzOVky0v0t+WiQIDAQAB",
   "description": "Log job applications to Google Sheets with one click. Auto-detects job details from LinkedIn, Indeed, Greenhouse, and more.",
 
@@ -62,7 +62,7 @@
   "oauth2": {
     "client_id": "804896463586-clllnd144qdo00ltladj1budfnc2nrbn.apps.googleusercontent.com",
     "scopes": [
-      "https://www.googleapis.com/auth/spreadsheets"
+      "https://www.googleapis.com/auth/drive.file"
     ]
   }
 }

@@ -8,14 +8,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Chrome extension that auto-detects job details from posting pages (LinkedIn, Indeed, Greenhouse, Lever, Workday, Glassdoor) and logs applications directly to a Google Sheet with one click.
 
 ## Status
-Fully functional in dev mode (no OAuth required). Load `dist/` as unpacked extension → form appears immediately → saves to `chrome.storage.local`. Google Cloud setup needed to switch to Google Sheets integration.
+Fully functional in dev mode (no OAuth required). Load `dist/` as unpacked extension → form appears immediately → saves to `chrome.storage.local`. Published and live on the Chrome Web Store. OAuth scope migrated 2026-07-15 from the sensitive `spreadsheets` scope to the non-sensitive `drive.file` scope (see `docs/PUBLISHING_CHECKLIST.md`) in response to Google's OAuth verification request — this removes the sensitive-scope verification requirement (no demo video, no annual recertification) since the extension only ever creates and writes to its own auto-generated spreadsheet.
 
 ## Tech Stack
 - UI: Vanilla HTML/JS popup (no framework — no build step needed for popup)
 - Build tool: Vite (bundles background.js only) + `scripts/build.js` (copies static files)
 - Language: JavaScript (ES modules for background, plain JS for popup/content)
 - Runtime: Chrome Extension Manifest V3
-- Integration: Google Sheets API via OAuth 2.0 (production) / chrome.storage.local (dev)
+- Integration: Google Sheets API via OAuth 2.0 (production, `drive.file` scope) / chrome.storage.local (dev)
 - Package manager: npm
 
 ## Key Paths
@@ -65,8 +65,8 @@ Background reads columns A:D (status, date, company, role) to find duplicates. P
 | Other sites | Best effort / manual entry |
 
 ## Known Issues / Deferred Work
-- Google OAuth not yet configured (use DEV_MODE for now) — see `docs/GOOGLE_CLOUD_SETUP.md`
-- Extension not published to Chrome Web Store (dev mode only)
+- OAuth consent screen is still in "Testing" status in Google Cloud Console (100-user cap, only the owner as test user) — needs the Console-side scope swap (spreadsheets → drive.file) and domain verification to move to Production; see `docs/PUBLISHING_CHECKLIST.md`
+- The pre-migration "Job Application Tracker" sheet was created under the old `spreadsheets` scope — verify it's still reachable under `drive.file` after re-consent; if not, the extension will create a fresh sheet on next use
 - Resume when job search becomes active again
 
 ## Notes

@@ -48,6 +48,25 @@ unzip step needed. (There's also a `main.crx` download link in the same
 tab if you ever need the actual package, and a "Verified CRX uploads"
 opt-in, but neither is needed just to get the key.)
 
+**Correction (2026-07-15):** Google's OAuth verification response came back
+requesting two changes: (1) the privacy policy needed an explicit
+data-protection section, and (2) since the extension only ever creates and
+writes to its own spreadsheet (never opens a pre-existing user file), Google
+recommended migrating off the sensitive `.../auth/spreadsheets` scope to the
+non-sensitive `.../auth/drive.file` scope. Did the migration: `manifest.json`
+now requests only `drive.file` (bumped to version 0.2.1), and
+`docs/PRIVACY_POLICY.md` got a "Data protection and security" section. This
+changes step 8 below significantly — **`drive.file` is non-sensitive, so it
+requires no sensitive-scope verification at all: no demo video, no scope
+justification, no annual recertification.** Domain verification (step 8.1)
+and consent-screen field completion (step 8.2) may still be worth finishing
+for a clean "Published" consent screen, but the heavier parts of step 8
+(scope justification, demo video, "Submit for Verification") are no longer
+required for this app. Replied to Google's verification email with
+"Confirming narrower scopes" per their Option 1. Remaining manual steps:
+swap the scope in Cloud Console's OAuth consent screen → Data Access tab,
+upload the new `0.2.1` package to the CWS Dashboard, and send the reply.
+
 ## Quick list
 
 - [x] ~~Push the CWS-prep commit~~ — done
@@ -58,7 +77,7 @@ opt-in, but neither is needed just to get the key.)
 - [x] Pull the Store-assigned key into your local `manifest.json` — Package tab → "View public key" — done 2026-07-12
 - [ ] Test real Google sign-in + a real Sheets write once, and confirm a row actually lands in the Sheet (not yet explicitly confirmed — OAuth screen shows 1 test user with some usage, but double-check)
 - [x] Host `docs/PRIVACY_POLICY.md` at a public URL — moved to a custom domain (`https://jobs-logger.com/PRIVACY_POLICY.html`) on 2026-07-12 after Google's OAuth review rejected the `brondumjacob.github.io` homepage as an unverifiable third-party-platform subdomain; still needs DNS pointed at GitHub Pages + Search Console domain verification before resubmitting
-- [ ] **Move the OAuth consent screen from Testing to Production** (needs domain verification + a short demo video) — see step 8, this is the current blocker
+- [ ] **Move the OAuth consent screen from Testing to Production** — see step 8; now that the scope is `drive.file` (non-sensitive) this no longer needs a demo video or scope justification, just the consent-screen fields + domain verification
 - [x] Finish the CWS listing
 - [x] Submit the item for CWS review
 - [x] Publish — **already live and public on the Chrome Web Store**
@@ -187,17 +206,22 @@ scopes need. Steps:
    developer contact email, application home page (must be publicly
    reachable — the extension's CWS listing page works), privacy policy
    link, and the authorized domain from step 1.
-3. **Confirm the scope is declared** on the "Data Access" tab — the
+3. ~~**Confirm the scope is declared** on the "Data Access" tab — the
    `.../auth/spreadsheets` scope should already be listed since it's in
    `manifest.json`'s `oauth2.scopes`; add a plain-language justification
    for why the app needs it and why a narrower scope (e.g.
    `spreadsheets.readonly` or the per-file `drive.file` scope) isn't
-   sufficient. ("Writes each logged application as a new row to a
-   spreadsheet the user selects" is the honest justification — note
-   `drive.file` scope is worth considering later since it's
-   *non-sensitive* and would let you skip this whole verification step
-   for future changes, but that's a bigger code change, not needed now.)
-4. **Record a demo video.** Google's requirement is specific: show the
+   sufficient.~~ **Superseded 2026-07-15** — did exactly the `drive.file`
+   migration this step once flagged as a future option. On the "Data
+   Access" tab, remove `.../auth/spreadsheets` and add
+   `.../auth/drive.file` instead; no justification text is needed since
+   `drive.file` is non-sensitive and isn't subject to this review step at
+   all.
+4. ~~**Record a demo video.**~~ **No longer required as of 2026-07-15** —
+   demo videos are only required for sensitive/restricted scopes, and
+   `drive.file` is neither. Leaving the original instructions below in
+   case a future scope change reintroduces this requirement. Google's
+   requirement is specific: show the
    full OAuth consent flow (user clicking sign-in, the consent screen
    itself with your app name and requested scope visible, and the
    browser's address bar showing your OAuth client ID), *then* show the
