@@ -33,7 +33,7 @@ function lock(label) {
 async function markShown() {
   await chrome.storage.session.remove(saveKey(state.tab.url));
   const text = isJobPosting(state.tab.url) ? '+' : '';
-  await chrome.action.setBadgeText({ tabId: state.tab.id, text }).catch(() => {});
+  await chrome.action.setBadgeText({ tabId: state.tab.id, text }).catch(() => { /* The tab closed. */ });
 }
 
 async function showSaved(text) {
