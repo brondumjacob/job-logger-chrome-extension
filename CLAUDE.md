@@ -5,75 +5,70 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Project: Job Logger Chrome Extension
 
 ## Purpose
-Chrome extension that auto-detects job details from posting pages (LinkedIn, Indeed, Greenhouse, Lever, Workday, Glassdoor) and logs applications directly to a Google Sheet with one click.
+Chrome extension that logs job applications to the user's own Google Sheet, filling the form from the open job posting or, in Gmail, from the open recruiter email.
 
 ## Status
-Fully functional in dev mode (no OAuth required). Load `dist/` as unpacked extension → form appears immediately → saves to `chrome.storage.local`. Google Cloud setup needed to switch to Google Sheets integration.
+0.3.0, not yet uploaded. The store has the published 0.2.x. Before uploading, work through `docs/PUBLISHING_CHECKLIST.md`: the consent screen's scope, a real sign-in and a real Gmail message are not covered by the tests.
 
 ## Tech Stack
-- UI: Vanilla HTML/JS popup (no framework — no build step needed for popup)
-- Build tool: Vite (bundles background.js only) + `scripts/build.js` (copies static files)
-- Language: JavaScript (ES modules for background, plain JS for popup/content)
-- Runtime: Chrome Extension Manifest V3
-- Integration: Google Sheets API via OAuth 2.0 (production) / chrome.storage.local (dev)
-- Package manager: npm
-
-## Key Paths
-- Extension manifest: `manifest.json`
-- Popup UI: `public/popup.html` + `public/popup.js`
-- Background service worker: `src/background/background.js`
-- Content scripts (page scraping): `src/content/content.js`
-- Shared utilities: `src/shared/constants.js`
-- Build output: `dist/` (load this in Chrome)
-- Post-build copy script: `scripts/build.js`
-- Google Cloud setup guide: `docs/GOOGLE_CLOUD_SETUP.md`
+- Manifest V3, plain JavaScript modules, no UI framework, no runtime dependencies
+- esbuild bundles; ESLint; `node --test` with linkedom; Playwright and axe for browser tests
+- Node 22+, npm
 
 ## Commands
 | Task | Command |
 |------|---------|
-| Install deps | `npm install` |
-| Build extension | `npm run build` |
-| Load in Chrome | `chrome://extensions/` → Developer mode → Load unpacked → select `dist/` |
+| Install | `npm ci` |
+| Development build (no Google) | `npm run build`, then load `dist/` in `chrome://extensions` |
+| Production build | `npm run build:prod` |
+| Store package | `npm run package:cws` |
+| Lint, unit and browser tests | `npm run check` |
+| Coverage, at least 90% of lines outside `src/popup/`, which the browser tests cover | `npm run coverage` |
+| New homepage and store picture | `npm run screenshot` |
 
-## Architecture
+## Key Paths
+| Path | What |
+|------|------|
+| `src/shared/` | Columns and options (`constants.js`), text parsing (`text.js`), site rules (`sites.js`) |
+| `src/background/tracker.js` | The rules: matching, logging, updating. Works on any store |
+| `src/background/sheets.js`, `local-store.js` | The two stores: Google Sheets and development |
+| `src/background/auth.js` | Google sign-in through `chrome.identity` |
+| `src/page/job-boards.js`, `gmail.js`, `recruiter.js` | Read a posting; read Gmail; decide if an email is from a recruiter |
+| `src/background/saves.js` | Runs a save and keeps its outcome |
+| `src/shared/badge.js` | The "+" and "!" on the icon, and saves that still need attention |
+| `src/popup/` | `popup.js` (start), `form.js` (fields), `saving.js`, `recruiters.js` (Gmail), `account.js`, `tracked.js` (heads-ups), `page.js` (open tab, drafts) |
+| `scripts/build.mjs`, `package.mjs` | Build into `dist/`; make the store zip |
+| `tests/`, `e2e/` | Unit tests; browser tests with fixtures |
 
-### Message Passing Flow
-1. **Popup** (`public/popup.js`) → sends `GET_JOB_DATA` to content script; sends `CHECK_DUPLICATE`, `LOG_APPLICATION`, `UPDATE_EXISTING` to background
-2. **Content script** (`src/content/content.js`) → listens for `GET_JOB_DATA`, scrapes DOM, responds with job fields
-3. **Background service worker** (`src/background/background.js`) → handles all data persistence (mock storage in dev, Google Sheets API in prod)
+## How it works
+1. The popup opens and runs `read-posting.js` or `read-gmail.js` in the tab with `chrome.scripting`. There are no content scripts.
+2. The popup fills the form. Fields the user edited are never overwritten.
+3. The popup messages the service worker: `STATUS`, `SIGN_IN`, `SIGN_OUT`, `FIND_MATCHES`, `FIND_RECRUITERS`, `LOG`, `UPDATE`. Replies are `{ok: true, result}` or `{ok: false, code, error}`; codes are in `constants.js`.
+4. `LOG` and `UPDATE` finish in the worker even if the popup closes. `saves.js` keeps the outcome in `chrome.storage.session` until a popup has shown it, runs one save at a time, and puts "!" on the icon after a failure. If the tab has moved on, the next popup shows the failure with a way back.
 
-### Dev vs Prod Mode
-Both `src/background/background.js` and `public/popup.js` have a `DEV_MODE` constant (must match):
-- `DEV_MODE = true`: no OAuth, form shown immediately, data saved to `chrome.storage.local` under key `mockRows`
-- `DEV_MODE = false`: full Google OAuth + Sheets API flow
+`DEV_MODE` is set by the build, not by hand.
 
-### Column Layout (A–N, 14 columns)
-`UNIFIED_COLUMNS` in `src/shared/constants.js`: status, dateApplied, company, role, tier, salary, location, workArrangement, source, recruiter, keyDetails, nextSteps, notes, url
-
-### Duplicate Detection
-Background reads columns A:D (status, date, company, role) to find duplicates. Popup shows modal with three options: Update Entry, Log Anyway, Cancel.
-
-### Scraper Architecture
-`content.js` is self-contained (no ES module imports). All scrapers defined inline. First matching scraper wins; `generic` is fallback. Returns: `{ company, role, location, salary, workArrangement, source, url }`.
-
-## Auto-Detection Support
-| Platform | Status |
-|----------|--------|
-| LinkedIn | Full |
-| Indeed | Full |
-| Greenhouse, Lever, Workday, Glassdoor | Full |
-| Other sites | Best effort / manual entry |
+## Decisions
+- **Gmail without the Gmail API** (2026-12): reads the open tab on click through `activeTab`. No new scope, no restricted-scope review, no new warning for current users. The cost is that it depends on Gmail's page structure (the selectors are in `gmail.js`).
+- **`drive.file` scope** (2026-07): only the sheet the extension created. No OAuth verification needed.
+- **Columns are found by header**, so users can move and add columns.
+- **Updating** fills blanks and saves edited fields, including ones the user emptied. Notes are added to, not replaced. The original date stays, except that updating a "Not Yet Applied" row with another status moves both its status and date on.
+- **Saves with a lost answer**: Google may have stored the row. The tracker is read again to find out; if that fails too, the popup says to check instead of "not saved" (`ERROR.UNSURE`).
+- **Job board hosts stay in the manifest**: reading a page needs only `activeTab`, but the "+" on the icon needs the address of tabs the user has not clicked on. Removing them would remove that published feature.
+- **"Undisclosed" is not one company**: two such rows match only if the recruiter is the same.
+- **Column A needs a heading**: Google appends from the first headed column, so a blank one would shift the row. Logging is refused with an explanation.
+- **Owner-only docs are not published**: `docs/_config.yml` keeps the store listing, checklist and Cloud setup off jobs-logger.com.
+- **Cells are saved as literal text**, so nothing from a page can run as a formula.
+- **No brand lists in the store description**: rejected as keyword spam on 2026-07-13.
 
 ## Known Issues / Deferred Work
-- Google OAuth not yet configured (use DEV_MODE for now) — see `docs/GOOGLE_CLOUD_SETUP.md`
-- Extension not published to Chrome Web Store (dev mode only)
-- Resume when job search becomes active again
+- The Gmail reader has only been tested against hand-written pages that copy Gmail's structure, not live Gmail.
+- A tracker in the Drive trash still accepts writes, and `drive.file` through the Sheets API cannot tell.
+- The OAuth consent screen was in Testing (100 users) when last checked on 2026-07-15.
 
 ## Notes
-- The content script intentionally avoids ES module imports (Chrome content scripts don't support them)
-- background.js uses ES modules and is bundled by Vite; popup.js and content.js are copied verbatim
+- `ENGINEERING.md` has the release gate, data rules and risk by path. `DESIGN.md` and `PRODUCT.md` guide the UI.
 - Global skill routing and coding standards are in `~/.claude/CLAUDE.md`
-- Arsenal index (skills, agents, MCPs): `~/.claude/skills/INDEX.md`
 
 ## Arsenal (Global)
 Skills, agents, and MCP servers are available in every session via `~/.claude/CLAUDE.md`.

@@ -27,10 +27,6 @@ coverage/
 *.tmp
 *.temp
 
-# Playwright browser binary (~196MB, manually downloaded for the sandboxed
-# test harness — see tests/README.md). Never commit this.
-tests/chromium-linux-arm64.zip
-
 # Extension signing keypair (pins a stable extension ID for LOCAL unpacked
 # loads only — the Chrome Web Store rejects any upload whose manifest
 # contains a "key" field, so this ID does NOT carry through to the
@@ -41,3 +37,15 @@ keys/extension-key.pem
 
 # CWS upload package (built by npm run package:cws — has "key" stripped)
 job-application-logger-cws.zip
+
+# Leftovers from older packaging runs, and saved pages and mail
+.cws-build-tmp-*
+*.zip
+*.zip.old.*
+*.eml
+/Extensions*.html
+keys/*
+!keys/extension-id.txt
+
+.plumb/state/
+.plumb/evidence/

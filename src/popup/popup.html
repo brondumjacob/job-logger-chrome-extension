@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Application Logger</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="7" width="18" height="13" rx="2"/>
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      <path d="M3 12h18"/>
+      <path d="M9.5 12v2.2l1.6 1.4L15 11.8"/>
+    </svg>
+    <h1>Job Application Logger</h1>
+    <span class="dev" id="dev" hidden>Dev</span>
+    <a class="icon-button" id="open-tracker" target="_blank" rel="noopener noreferrer" aria-label="Open tracker" title="Open tracker" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>
+      </svg>
+    </a>
+    <button class="icon-button" id="settings-toggle" type="button" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settings">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+    </button>
+  </header>
+
+  <main>
+    <section class="panel" id="settings" aria-label="Settings" hidden>
+      <p id="account" role="status">Checking Google Sheets…</p>
+      <button class="secondary" id="gmail-search" type="button">Search Gmail for recruiters</button>
+      <button class="danger" id="disconnect" type="button">Disconnect Google Sheets</button>
+    </section>
+
+    <section class="panel" id="sign-in" aria-label="Google Sheets" hidden>
+      <p>Connect Google Sheets to save. The first save creates a tracker in your Drive.</p>
+      <button class="secondary" id="google" type="button"><svg aria-hidden="true" class="google-icon" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg> Sign in with Google</button>
+    </section>
+
+    <section id="recruiters" aria-labelledby="recruiters-title" hidden>
+      <h2 id="recruiters-title">Likely recruiters in this view</h2>
+      <p class="hint" id="recruiter-hint"></p>
+      <ul id="recruiter-list"></ul>
+      <button class="secondary" id="recruiter-search" type="button">Search all mail for recruiters</button>
+    </section>
+
+    <p class="note" id="page-note" role="status"></p>
+    <button class="link" id="use-anyway" type="button" hidden>Fill in from it anyway</button>
+
+    <form id="job" novalidate>
+      <div class="row">
+        <div class="field wide">
+          <label for="company">Company <span class="required">required</span></label> <span class="badge" id="company-badge" hidden></span>
+          <input type="text" id="company" name="company" autocomplete="off" required aria-describedby="company-badge company-error company-note">
+          <p class="field-error" id="company-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="tier">Priority tier</label>
+          <select id="tier" name="tier"></select>
+        </div>
+      </div>
+      <p class="note" id="company-note" role="status"></p>
+      <button class="link" id="undisclosed" type="button" hidden>Client not named? Use “Undisclosed”</button>
+        <div class="field">
+          <label for="role">Role <span class="required">required</span></label> <span class="badge" id="role-badge" hidden></span>
+          <input type="text" id="role" name="role" autocomplete="off" required aria-describedby="role-badge role-error">
+          <p class="field-error" id="role-error" hidden></p>
+        </div>
+      <div class="row">
+        <div class="field">
+          <label for="status">Status</label> <span class="badge" id="status-badge" hidden></span>
+          <select id="status" name="status" aria-describedby="status-badge"></select>
+        </div>
+        <div class="field">
+          <label for="source">Source</label> <span class="badge" id="source-badge" hidden></span>
+          <select id="source" name="source" aria-describedby="source-badge"></select>
+        </div>
+      </div>
+        <div class="field">
+          <label for="recruiter">Recruiter</label> <span class="badge" id="recruiter-badge" hidden></span>
+          <input type="text" id="recruiter" name="recruiter" autocomplete="off" aria-describedby="recruiter-badge">
+        </div>
+      <div class="row">
+        <div class="field">
+          <label for="salary">Salary</label> <span class="badge" id="salary-badge" hidden></span>
+          <input type="text" id="salary" name="salary" autocomplete="off" aria-describedby="salary-badge">
+        </div>
+        <div class="field">
+          <label for="location">Location</label> <span class="badge" id="location-badge" hidden></span>
+          <input type="text" id="location" name="location" autocomplete="off" aria-describedby="location-badge">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="workArrangement">Work arrangement</label> <span class="badge" id="workArrangement-badge" hidden></span>
+          <select id="workArrangement" name="workArrangement" aria-describedby="workArrangement-badge"></select>
+        </div>
+        <div class="field">
+          <label for="nextSteps">Next steps</label>
+          <input type="text" id="nextSteps" name="nextSteps" autocomplete="off">
+        </div>
+      </div>
+        <div class="field">
+          <label for="keyDetails">Key details</label>
+          <input type="text" id="keyDetails" name="keyDetails" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="url">Link</label> <span class="badge" id="url-badge" hidden></span>
+          <input type="text" id="url" name="url" autocomplete="off" aria-describedby="url-badge">
+        </div>
+    </form>
+  </main>
+
+  <footer>
+    <p class="unseen" id="progress" role="status"></p>
+    <div class="alert" id="alert" role="alert" hidden><span id="alert-text"></span> <button class="link" id="alert-action" type="button" hidden></button></div>
+    <div class="receipt" id="receipt" role="status" tabindex="-1"><span id="receipt-text"></span> <a id="receipt-link" target="_blank" rel="noopener noreferrer" hidden>Open tracker</a></div>
+    <button class="primary" id="submit" type="submit" form="job">Log application</button>
+  </footer>
+
+  <dialog id="duplicate" aria-labelledby="duplicate-title" aria-describedby="duplicate-text duplicate-hint">
+    <h2 id="duplicate-title">Already in your tracker</h2>
+    <p id="duplicate-text"></p>
+    <p class="hint" id="duplicate-hint">Updating keeps this row. It adds your notes below the ones there, saves the other fields you changed or emptied and fills in blanks. If you had not applied yet, the status and date are updated too.</p>
+    <button class="primary" id="duplicate-update" type="button">Update that row</button>
+    <button class="secondary" id="duplicate-new" type="button">Log as a new row</button>
+    <button class="quiet" id="duplicate-cancel" type="button">Cancel</button>
+  </dialog>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+/* Tokens and rules: see DESIGN.md. Terracotta marks the primary action only. */
+:root {
+  --primary: #ba501c;
+  --primary-hover: #983000;
+  --bg: #fff;
+  --surface: #faf3f1;
+  --border: #dfd5d1;
+  --control-border: #978680;
+  --ink: #211815;
+  --ink-soft: #3f3632;
+  --muted: #6b5e59;
+  --success: #00582c;
+  --success-tint: #ddf6e4;
+  --warning: #6d4400;
+  --warning-tint: #fcedcd;
+  --error: #a50013;
+  --error-tint: #ffe6e3;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+/* Chrome caps a popup at 600px: the form scrolls, the footer stays in view. */
+body {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  height: 600px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+h1 { flex: 1; font-size: 15px; font-weight: 600; }
+h2 { font-size: 13px; font-weight: 600; }
+.mark {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dev {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--warning-tint);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+main { flex: 1; overflow-y: auto; padding: 14px 16px 4px; }
+footer { padding: 10px 16px 14px; border-top: 1px solid var(--border); }
+
+/* ---- fields ---- */
+
+.field { position: relative; flex: 1; min-width: 0; margin-bottom: 10px; }
+.field.wide { flex: 2.4; }
+.row { display: flex; gap: 10px; }
+label { display: inline-block; margin-bottom: 3px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.required { color: var(--muted); font-weight: 400; }
+
+input, select, textarea {
+  display: block;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+input, select { height: 33px; }
+textarea { min-height: 52px; resize: vertical; }
+input[aria-invalid='true'] { border-color: var(--error); }
+.field-error { margin-top: 3px; color: var(--error); font-size: 12px; }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.badge {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--success-tint);
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge.missing { background: var(--surface); color: var(--muted); font-weight: 400; }
+
+/* ---- messages ---- */
+
+.panel, .note, .alert, .receipt { padding: 9px 12px; border-radius: 8px; }
+.panel { display: grid; gap: 10px; margin-bottom: 14px; border: 1px solid var(--border); background: var(--surface); }
+.note { margin-bottom: 10px; background: var(--warning-tint); color: var(--warning); }
+.note:empty { padding: 0; margin: 0; }
+.note.info { background: var(--surface); color: var(--ink-soft); }
+.alert { margin-bottom: 10px; background: var(--error-tint); color: var(--error); }
+.receipt { margin-bottom: 10px; background: var(--success-tint); color: var(--success); font-weight: 600; }
+.receipt:not(:has(#receipt-text:not(:empty))) { padding: 0; margin: 0; }
+.hint { color: var(--muted); font-size: 12px; }
+.note, .alert, .receipt, #duplicate-text, #account { overflow-wrap: anywhere; }
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- buttons ---- */
+
+button { font: inherit; cursor: pointer; }
+button:disabled, button[aria-disabled='true'] { opacity: 0.6; cursor: default; }
+.primary, .secondary, .danger, .quiet { width: 100%; padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+.primary { padding-block: 10px; border: 1px solid transparent; background: var(--primary); color: #fff; }
+.primary:hover:not([aria-disabled='true']) { background: var(--primary-hover); }
+.secondary { border: 1px solid var(--control-border); background: var(--bg); color: var(--ink-soft); }
+.secondary:hover:enabled { background: var(--surface); }
+.danger { border: 1px solid var(--error); background: var(--bg); color: var(--error); }
+.danger:hover:enabled { background: var(--error-tint); }
+.quiet { border: 0; background: none; color: var(--muted); }
+.quiet:hover { color: var(--ink); }
+.link { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-align: left; }
+main > .link, form > .link { display: block; margin-bottom: 10px; color: var(--ink-soft); }
+a { color: inherit; }
+.google-icon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+}
+.icon-button:hover { background: rgb(33 24 21 / 7%); color: var(--ink); }
+
+/* ---- recruiters ---- */
+
+#recruiters { display: grid; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+/* Four rows and part of the next, so the form stays in view and more is hinted at. */
+#recruiter-list { display: grid; max-height: 232px; padding: 2px; overflow-y: auto; list-style: none; }
+#sign-in:not([hidden]) ~ #recruiters #recruiter-list { max-height: 128px; }
+#recruiter-list li + li { border-top: 1px solid var(--border); }
+.recruiter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.recruiter:hover, .recruiter[aria-pressed='true'] { background: var(--surface); }
+.recruiter[aria-pressed='true'] .recruiter-name { text-decoration: underline; }
+.recruiter span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recruiter-name { font-weight: 600; }
+.recruiter-subject { color: var(--muted); font-size: 12px; }
+.recruiter .badge { align-self: center; margin: 0; }
+.recruiter time { color: var(--muted); font-size: 12px; }
+
+/* ---- duplicate dialog ---- */
+
+dialog {
+  width: 344px;
+  margin: auto;
+  padding: 18px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  box-shadow: 0 20px 40px rgb(33 24 21 / 20%);
+}
+dialog::backdrop { background: rgb(33 24 21 / 45%); }
+dialog > * + * { margin-top: 8px; }
+dialog h2 { font-size: 15px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  button, .icon-button { transition: background-color 120ms ease-out, color 120ms ease-out; }
+}

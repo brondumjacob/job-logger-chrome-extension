@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Job Application Logger
 
-Copy-paste source for the CWS Developer Dashboard listing form. Character counts verified with a script, not eyeballed.
+Text to paste into the Chrome Web Store Developer Dashboard.
 
 ## Title
 
@@ -12,68 +12,80 @@ Job Application Logger
 
 **Productivity** (closest fit; "Workflow & Planning" is the subcategory if the dashboard asks for one)
 
-## Short description (132 char max — this is 128)
+## Short description (132 characters at most)
+
+Taken from `description` in `manifest.json`, so the two cannot differ:
 
 ```
-Log job applications to Google Sheets in one click — auto-detects company, role, salary & location from LinkedIn, Indeed & more.
+Log job applications to Google Sheets. Reads the details from the job posting or recruiter email you have open.
 ```
 
-## Full (detailed) description
+## Full description
+
+Do not list the job boards by name here. The store rejected that as keyword spam on 2026-07-13.
 
 ```
-Job Application Logger saves you from tab-switching and copy-pasting every time you apply to a job.
+Job Application Logger saves you from copying and pasting every time you apply to a job.
 
-When you're on a job posting from LinkedIn, Indeed, Greenhouse, Lever, Workday, or Glassdoor, click the extension icon and it auto-fills the company, role, location, salary, and work arrangement straight from the page. Fill in anything it missed, pick a status, and click Log Application — it's saved to a Google Sheet in your own Google Drive.
+Open it on a job posting and it fills in the company, role, location, salary and work arrangement from the page. Check it, pick a status and click Log application. It is saved to a Google Sheet in your own Google Drive.
+
+RECRUITER EMAILS
+Open a recruiter's email in Gmail and click the icon. It fills in who wrote, the role, and any company, pay and location they mention. In a list of emails, it picks out the ones that look like they are from recruiters. If you already have a role with that recruiter or company, it tells you.
 
 FEATURES
-• Auto-detects job details from 6 major job boards
-• Manual entry works everywhere else
-• Duplicate detection — warns you if you've already logged that company/role, with the option to update the existing entry instead of creating a new one
-• Status tracking (Applied, Phone Screen, Interview, Offer, Rejected, and more)
-• Everything lives in a spreadsheet you own — export it, chart it, share it, whatever you want
+• Reads job postings on major job boards, and does its best elsewhere
+• Reads the recruiter email you have open
+• Warns you before you log the same job twice, and can update the row instead
+• Tracks status from first contact to offer
+• Everything is in a spreadsheet you own
 
 PRIVACY
-Your data goes straight from your browser to your own Google Sheet, authenticated with your own Google account. There's no backend server, no analytics, no tracking, and nothing is ever sold or shared. Full privacy policy: https://raw.githubusercontent.com/brondumjacob/job-logger-chrome-extension/main/docs/PRIVACY_POLICY.md
-
-Source code is open: github.com/brondumjacob/job-logger-chrome-extension
+Your data goes straight from your browser to your own Google Sheet. There is no server, no analytics and no tracking. Emails are read only when you click the icon, and their text is never saved or sent. Privacy policy: https://jobs-logger.com/PRIVACY_POLICY.html
 ```
 
-## Permission justifications (for the CWS review form — required per-permission)
+## Permission justifications
 
 **activeTab**
-> Used to read job-posting details (title, company, location, salary) from the currently active tab only when the user opens the extension popup. Not used to monitor or access tabs the user hasn't actively engaged with.
+> When the user clicks the icon, the extension reads the current tab to fill in the form: a job posting, or the Gmail message or message list on screen. Nothing is read before that click.
+
+**scripting**
+> Runs the bundled script that reads the current tab after the user clicks the icon. Only files inside the package are run.
 
 **storage**
-> Used to store the user's settings (e.g., which Google Sheet is connected) and, in the extension's local developer-testing mode only, to store logged applications locally instead of sending them to Google Sheets.
+> Remembers which Google Sheet is the user's tracker, whether they disconnected, and unsaved form text until the browser closes.
 
 **identity**
-> Used to let the user sign in with their own Google account via OAuth, so the extension can write application data to a spreadsheet the user owns. The extension never receives or stores the user's Google credentials.
+> Lets the user sign in with their Google account so the extension can write to a spreadsheet in their own Drive. The token is held by Chrome.
 
-**Host permission — linkedin.com, indeed.com, boards.greenhouse.io, job-boards.greenhouse.io, jobs.lever.co, *.myworkdayjobs.com, glassdoor.com**
-> These are the job-posting sites the extension can auto-detect job details from. Access is limited to reading the current page's job-listing content; no other site data is accessed and nothing is modified on these pages.
+**Host permissions (one field for all of them)**
+> The job board sites (linkedin.com, indeed.com, boards.greenhouse.io, job-boards.greenhouse.io, jobs.lever.co, *.myworkdayjobs.com, glassdoor.com) are used to recognize job postings, mark the icon and read the posting when the user clicks it. sheets.googleapis.com is used to save to and read from the user's own tracker spreadsheet. Pages are never modified.
 
-**Host permission — sheets.googleapis.com**
-> Required to write logged application data to the user's own Google Sheet via the Google Sheets API, using the user's own OAuth authorization.
+**Remote code**
+> No. All code is in the package. Requests to sheets.googleapis.com exchange JSON only.
 
-**Host permission use (combined — CWS's Privacy Practices form has one field covering all host permissions, not one per domain)**
-> Host permissions are used for two purposes: (1) reading job-posting details (title, company, location, salary) from the specific job-board pages the user is on — linkedin.com, indeed.com, boards.greenhouse.io, job-boards.greenhouse.io, jobs.lever.co, *.myworkdayjobs.com, and glassdoor.com — limited to the current page's content, never modified; and (2) writing logged application data to sheets.googleapis.com, using the user's own Google OAuth authorization, to the spreadsheet the user owns. No other domains are accessed.
+**OAuth scope drive.file**
+> Creates the tracker spreadsheet and reads and writes its rows. The extension cannot see any other file in the user's Drive.
 
-**Remote code use**
-> This extension does not download or execute remote code. All executable JavaScript (background service worker, content scripts, popup script) is bundled inside the extension package at build time — none of it is fetched from a server at runtime. The extension does call `fetch()` against `https://sheets.googleapis.com`, but only to exchange JSON data (read/write spreadsheet rows) via Google's REST API — never to retrieve or execute a script.
+## Data disclosures (Privacy practices tab)
 
-**OAuth scope — https://www.googleapis.com/auth/spreadsheets**
-> Used exclusively to create and append rows to a spreadsheet the user owns, for the sole purpose of tracking their job applications. Not used to read, modify, or access any other spreadsheet, and not used for any purpose beyond what the user directly initiates by clicking "Log Application."
+Version 0.3.0 reads Gmail, so these must be updated before it is submitted:
 
-## Single Purpose statement (CWS requires this to describe the extension's one purpose)
+- **Personally identifiable information:** yes (recruiter names and email addresses the user chooses to save).
+- **Personal communications:** yes (the open email is read to fill in the form; its text is not saved or sent).
+- **Website content:** yes (job postings).
+- **Authentication information, health, financial, location, web history, user activity:** no.
+- Certify all three statements: not sold, not used for unrelated purposes, not used for creditworthiness.
+
+## Single purpose
 
 ```
-Job Application Logger has a single purpose: to let users save job-application details from job-posting pages into a spreadsheet they control, either by auto-detecting the details or via manual entry.
+Job Application Logger has one purpose: to save the details of job applications, from the job posting or recruiter email the user has open or typed by hand, to a spreadsheet the user owns.
 ```
 
-## Assets checklist (see docs/PRIVACY_POLICY.md and README for content; these still need to be produced)
+## Assets checklist (see docs/PRIVACY_POLICY.md and README for content)
 
 - [ ] Store icon: 128×128 PNG — have one at `dist/icons/icon128.png`, confirm it follows the 96×96-glyph-with-16px-transparent-padding convention before submitting
-- [ ] At least 1 (ideally up to 5) screenshots, 1280×800 PNG/JPEG — showing the popup with an auto-filled job page in the background is the strongest one
+- [x] Screenshot, 1280×800 PNG: `docs/screenshots/cws-screenshot-1-autofill.png`. Remake it with `npm run screenshot` when the popup changes. Up to 4 more are allowed
 - [ ] Small promotional tile: 440×280 PNG/JPEG (required)
 - [ ] Marquee promo tile: 1400×560 PNG/JPEG (optional, only needed if seeking featured placement)
 - [x] Hosted, publicly-reachable privacy policy URL — https://jobs-logger.com/PRIVACY_POLICY.html (custom domain, replaces the github.io URL — see below) — raw GitHub fallback still works too: https://raw.githubusercontent.com/brondumjacob/job-logger-chrome-extension/main/docs/PRIVACY_POLICY.md

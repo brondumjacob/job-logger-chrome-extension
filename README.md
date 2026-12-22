@@ -1,107 +1,50 @@
-# Job Application Logger - Chrome Extension
+# Job Application Logger (Chrome extension)
 
-A Chrome browser extension that allows job seekers to log job applications directly from job posting pages into a Google Sheet.
+Logs job applications to a Google Sheet you own. Open it on a job posting and the form is already filled in. Open it on a recruiter's email in Gmail and it fills in the recruiter, role and pay from the message.
 
-## Features
+- Reads LinkedIn, Indeed, Greenhouse, Lever, Workday and Glassdoor. Other sites are read as well as possible, and you can always type.
+- Warns before logging the same job twice, and can update the existing row instead.
+- Tells you when you already have a role at the same company, or with the same recruiter.
+- In a Gmail list, picks out the emails that look like they are from recruiters.
 
-- **Auto-detect job details** from LinkedIn, Indeed, Greenhouse, Lever, Workday, Glassdoor
-- **Manual entry fallback** for company websites and unsupported platforms
-- **Google Sheets integration** with user-configurable column mapping
-- **Duplicate detection** with option to update existing entries
-- **Badge notifications** when on a job posting page
+There is no server. Your data goes from the browser to your own sheet. See the [privacy policy](docs/PRIVACY_POLICY.md).
 
-## Installation (Development)
+## Install
 
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn
-- Chrome browser
+From the [Chrome Web Store](https://chromewebstore.google.com/detail/padllflgokcifhhebemjkokedhfolnpc), or from source (Node 22 or newer):
 
-### Setup
-
-1. Clone the repository:
 ```bash
-git clone https://github.com/brondumjacob/job-logger-chrome-extension.git
-cd job-logger-chrome-extension
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Build the extension:
-```bash
+npm ci
 npm run build
 ```
 
-4. Load in Chrome:
-   - Open Chrome and go to `chrome://extensions/`
-   - Enable "Developer mode" (top right)
-   - Click "Load unpacked"
-   - Select the `dist` folder (or the project root for development)
+Then open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/`.
 
-### Development Mode
+That is a development build: no Google sign-in, and rows are kept in the browser. For a build that writes to Google Sheets, run `npm run build:prod` and follow [Google Cloud setup](docs/GOOGLE_CLOUD_SETUP.md).
 
-For development with hot reload:
-```bash
-npm run dev
-```
+## Gmail
 
-## Project Structure
+Open an email, then click the extension icon. It reads the message on your screen, only at that moment. The form it fills in, not the message, is kept in the browser until you save it or close Chrome, so nothing is lost if the popup closes. Nothing is sent anywhere until you press **Log application**. It does not use the Gmail API and cannot see the rest of your mailbox.
 
-```
-job-logger-chrome-extension/
-├── manifest.json              # Extension configuration
-├── package.json               # Dependencies
-├── public/
-│   ├── popup.html             # Popup entry point
-│   └── icons/                 # Extension icons
-├── src/
-│   ├── popup/                 # React popup UI
-│   │   ├── App.jsx
-│   │   └── components/
-│   ├── background/            # Service worker
-│   │   └── background.js
-│   ├── content/               # Content scripts
-│   │   ├── content.js
-│   │   └── scrapers/          # Site-specific scrapers
-│   └── shared/                # Shared utilities
-```
+- On a list of emails it shows the likely recruiters. Choose one to fill in the form from its preview.
+- When a recruiter does not name the client, it says so instead of guessing. You can log it as "Undisclosed".
+- Check what it filled in. Emails are written freely, so some guesses will be wrong.
 
-## Google Cloud Setup (Required for Sheets Integration)
+## Develop
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project
-3. Enable the **Google Sheets API**
-4. Create OAuth 2.0 credentials:
-   - Application type: Chrome Extension
-   - Add your extension ID
-5. Update `manifest.json` with your Client ID
+| Task | Command |
+|---|---|
+| Unit tests | `npm test` |
+| Coverage (fails under 90% of lines) | `npm run coverage` |
+| Browser tests | `npm run test:e2e` |
+| Lint | `npm run lint` |
+| Lint, unit and browser tests | `npm run check` |
+| Package for the Chrome Web Store | `npm run package:cws` |
 
-## Supported Job Boards
+The browser tests need Chromium once: `npx playwright install chromium`.
 
-| Platform | Auto-Detection |
-|----------|----------------|
-| LinkedIn | ✅ Full |
-| Indeed | ✅ Full |
-| Greenhouse | ✅ Full |
-| Lever | ✅ Full |
-| Workday | ✅ Full |
-| Glassdoor | ✅ Full |
-| Other | ⚠️ Best effort |
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
+How it fits together is in [CLAUDE.md](CLAUDE.md). Releasing is in [the publishing checklist](docs/PUBLISHING_CHECKLIST.md).
 
 ## License
 
-MIT
-
-## Author
-
-Jacob Brondum - [GitHub](https://github.com/brondumjacob)
+[MIT](LICENSE)

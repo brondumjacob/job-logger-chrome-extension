@@ -1,0 +1,5 @@
+# GitHub Pages publishes this folder at jobs-logger.com. These pages are for the owner only.
+exclude:
+  - GOOGLE_CLOUD_SETUP.md
+  - PUBLISHING_CHECKLIST.md
+  - STORE_LISTING*.md
