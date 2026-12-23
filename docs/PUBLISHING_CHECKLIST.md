@@ -4,9 +4,10 @@ The extension is live on the Chrome Web Store (item `padllflgokcifhhebemjkokedhf
 
 ## Before the 0.3.0 upload
 
-- [ ] **Google Cloud Console → OAuth consent screen → Data access:** remove `.../auth/spreadsheets`, add `.../auth/drive.file`. Sign-in fails for new users if the consent screen does not list the scope in `manifest.json`.
+- [x] **Google Cloud Console → OAuth consent screen:** in production, open to everyone, with `.../auth/drive.file` as the only scope. Checked on 2026-12-22.
 - [ ] **Try it with a real account.** Run `npm run build:prod`, load `dist/`, sign in, log a posting, and check the row in the sheet. Then open a recruiter email in Gmail and log that. The automated tests use a stand-in for Google, and hand-written pages that copy Gmail's structure.
 - [ ] **Check an existing tracker.** Sheets made before the move to `drive.file` may not be reachable. The extension then says so and offers to create a new tracker; the old sheet stays in Drive.
+- [ ] **Upload the small promotional tile** from `docs/screenshots/`. The store requires one.
 - [ ] **Publish the privacy policy first.** Merging to `main` updates jobs-logger.com. It must be live before the store reviews a version that reads Gmail.
 
 ## Every release
