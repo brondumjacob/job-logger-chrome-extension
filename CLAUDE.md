@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Chrome extension that logs job applications to the user's own Google Sheet, filling the form from the open job posting or, in Gmail, from the open recruiter email.
 
 ## Status
-0.3.0, not yet uploaded. The store has the published 0.2.x. Before uploading, work through `docs/PUBLISHING_CHECKLIST.md`: the consent screen's scope, a real sign-in and a real Gmail message are not covered by the tests.
+0.3.0, not yet uploaded. The store has the published 0.2.x. Before uploading, work through `docs/PUBLISHING_CHECKLIST.md`: a real sign-in and a real Gmail message are not covered by the tests.
 
 ## Tech Stack
 - Manifest V3, plain JavaScript modules, no UI framework, no runtime dependencies
@@ -64,7 +64,7 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 ## Known Issues / Deferred Work
 - The Gmail reader has only been tested against hand-written pages that copy Gmail's structure, not live Gmail.
 - A tracker in the Drive trash still accepts writes, and `drive.file` through the Sheets API cannot tell.
-- The OAuth consent screen was in Testing (100 users) when last checked on 2026-07-15.
+- The OAuth consent screen is in production with only `drive.file` (checked 2026-12-22).
 
 ## Notes
 - `ENGINEERING.md` has the release gate, data rules and risk by path. `DESIGN.md` and `PRODUCT.md` guide the UI.
