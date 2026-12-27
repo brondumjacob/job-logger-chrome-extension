@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Logger for Mac</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Log job applications to an Excel file on your Mac, from the menu bar or with a keyboard shortcut.">
+<style>
+  :root {
+    --primary: #ba501c;
+    --primary-hover: #983000;
+    --ink: #211815;
+    --ink-soft: #3f3632;
+    --muted: #6b6560;
+    --border: #e3ddd9;
+    --surface: #faf3f1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4rem;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+  header { margin-bottom: 2rem; }
+  h1 { font-size: 2rem; margin: 0 0 0.35rem; }
+  p.tagline { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+  a { color: var(--primary); }
+  a:hover { color: var(--primary-hover); }
+  .cta {
+    display: inline-block;
+    background: var(--primary);
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0.7rem 1.4rem;
+    border-radius: 8px;
+  }
+  .cta:hover { background: var(--primary-hover); color: white; }
+  .screenshot {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 2rem 0;
+    box-shadow: 0 8px 24px rgba(33, 24, 21, 0.08);
+  }
+  h2 {
+    font-size: 1.2rem;
+    margin: 2.5rem 0 0.75rem;
+    color: var(--ink-soft);
+  }
+  ul { padding-left: 1.25rem; }
+  li { margin-bottom: 0.4rem; }
+  .boards { color: var(--muted); font-size: 0.95rem; }
+  .trust {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-top: 2.5rem;
+    font-size: 0.95rem;
+  }
+  .trust p:first-child { margin-top: 0; }
+  .trust ul { margin: 0.5rem 0 0; }
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .shot { display: block; width: 100%; max-width: 620px; height: auto; margin: 1rem auto; }
+  .note { color: var(--muted); font-size: 0.95rem; margin-top: 0.75rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Job Logger for Mac</h1>
+  <p class="tagline">Log a job application to your own Excel file, without opening Excel.</p>
+  <a class="cta" href="https://github.com/brondumjacob/job-logger-chrome-extension/releases/download/mac-v4.1.0/Job-Logger-4.1.0.dmg">Download for Mac</a>
+  <p class="note">Free. Version 4.1.0, for macOS 13 or newer on Apple and Intel Macs.</p>
+</header>
+
+<img class="shot" src="./screenshots/mac-form.png" width="886" height="928" alt="The Log application form, with a job posting link, company, role, location, salary, status and notes">
+
+<p>Press Cmd+Shift+J in any app, or click 📋 in the menu bar. Paste the link to a job posting and choose <strong>Fill from link</strong>, or type the details. Job Logger adds a row to your tracker.</p>
+
+<h2>Install</h2>
+<ol>
+  <li>Open the download and drag <strong>Job Logger</strong> to Applications.</li>
+  <li>Open it from Applications. It asks you to create a tracker or choose one you have.</li>
+  <li>Look for 📋 in the menu bar. That is where the app lives; it has no Dock icon.</li>
+</ol>
+
+<h2>What it does</h2>
+<ul>
+  <li>Tells you when you already have a role at that company, and which recruiter it went through</li>
+  <li>Keeps the last 10 versions of your tracker as backups</li>
+  <li>Keeps your formatting, dropdowns and tables, and asks first if something in the file would be lost</li>
+  <li>Can open at login, and says when there is a newer version</li>
+</ul>
+
+<h2>Good to know</h2>
+<ul>
+  <li>Your tracker has to be an <code>.xlsx</code> file with Job Logger's columns. A new one made by the app has them.</li>
+  <li>Close the tracker in Excel before you log. The form tells you if it is open, and keeps what you typed.</li>
+  <li>Some job sites block <strong>Fill from link</strong>. Type the details instead, or use the <a href="./">Chrome extension</a>, which reads the page you have open and saves to Google Sheets.</li>
+  <li>Cmd+Shift+J opens Downloads in Chrome. You can switch the shortcut off under 📋.</li>
+</ul>
+
+<div class="trust">
+  <p><strong>Privacy, in short:</strong> your applications stay in a file on your Mac. There is no account, no analytics and no tracking.</p>
+  <ul>
+    <li><a href="./PRIVACY_POLICY.html#the-mac-app">Privacy Policy</a></li>
+  </ul>
+</div>
+
+<footer>
+  <p><a href="./">Chrome extension</a> &middot; Questions? <a href="mailto:jacob.t.brondum@gmail.com">jacob.t.brondum@gmail.com</a></p>
+</footer>
+
+</body>
+</html>

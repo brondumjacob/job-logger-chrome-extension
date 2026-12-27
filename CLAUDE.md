@@ -57,6 +57,7 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 - **Job board hosts stay in the manifest**: reading a page needs only `activeTab`, but the "+" on the icon needs the address of tabs the user has not clicked on. Removing them would remove that published feature.
 - **"Undisclosed" is not one company**: two such rows match only if the recruiter is the same.
 - **Column A needs a heading**: Google appends from the first headed column, so a blank one would shift the row. Logging is refused with an explanation.
+- **The Mac app is offered here**: its own repository is private, so `docs/mac.html` is its download page, `docs/mac.json` names the version the app compares itself with, and the `.dmg` is a release of this repository tagged `mac-v…`. Publish the release first, then merge the page.
 - **Owner-only docs are not published**: `docs/_config.yml` keeps the store listing, checklist and Cloud setup off jobs-logger.com.
 - **Cells are saved as literal text**, so nothing from a page can run as a formula.
 - **No brand lists in the store description**: rejected as keyword spam on 2026-07-13.
