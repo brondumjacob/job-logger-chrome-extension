@@ -3,7 +3,7 @@
 
 # Privacy Policy — Job Application Logger
 
-**Effective date:** 2026-12-22
+**Effective date:** 2026-12-27
 **Contact:** jacob.t.brondum@gmail.com
 
 This describes what Job Application Logger ("the extension") does with data. It was checked against the source code of version 0.3.0.
@@ -62,6 +62,16 @@ The extension's use and transfer of information received from Google APIs adhere
 | `identity` | Sign in with your Google account. |
 | Job board sites | Recognize job postings there and read them. |
 | `sheets.googleapis.com` | Save to and read from your tracker. |
+
+## The Mac app
+
+Job Logger for Mac is a separate app. Everything above is about the extension; this is about the app.
+
+- **Your applications** are saved in an Excel file you choose on your Mac. The app keeps the last 10 versions of it, your settings and an error log in `~/Library/Application Support/Job Logger`. If you keep your tracker in a synced folder such as iCloud Drive, that service stores it too.
+- **Job postings:** when you press "Fill from link", the app downloads that page from the job site, as a browser would.
+- **New versions:** once a day while it runs, the app reads `jobs-logger.com/mac.json`. It sends nothing about you or your applications. Like any website, the one that hosts the file, GitHub, sees your internet address.
+
+There is no account, analytics, advertising or tracking, and the developer receives nothing. To delete everything, delete the app, that folder and your tracker.
 
 ## Changes
 

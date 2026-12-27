@@ -86,7 +86,7 @@ Job Application Logger has one purpose: to save the details of job applications,
 
 - [ ] Store icon: 128×128 PNG — have one at `dist/icons/icon128.png`, confirm it follows the 96×96-glyph-with-16px-transparent-padding convention before submitting
 - [x] Screenshot, 1280×800 PNG: `docs/screenshots/cws-screenshot-1-autofill.png`. Remake it with `npm run screenshot` when the popup changes. Up to 4 more are allowed
-- [ ] Small promotional tile: 440×280 PNG/JPEG (required)
+- [x] Small promotional tile, 440×280 PNG: `docs/screenshots/cws-promo-tile-440x280.png`. Drawn in `scripts/promo-tile.html`; remake it with `npx playwright screenshot --viewport-size=440,280 "file://$PWD/scripts/promo-tile.html" docs/screenshots/cws-promo-tile-440x280.png`
 - [ ] Marquee promo tile: 1400×560 PNG/JPEG (optional, only needed if seeking featured placement)
 - [x] Hosted, publicly-reachable privacy policy URL — https://jobs-logger.com/PRIVACY_POLICY.html (custom domain, replaces the github.io URL — see below) — raw GitHub fallback still works too: https://raw.githubusercontent.com/brondumjacob/job-logger-chrome-extension/main/docs/PRIVACY_POLICY.md
 - [x] Homepage — https://jobs-logger.com/ (`docs/index.html`) — paste into the CWS "Homepage URL" field on the Support tab and the OAuth consent screen's Application home page field

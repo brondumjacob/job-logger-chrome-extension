@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Chrome extension that logs job applications to the user's own Google Sheet, filling the form from the open job posting or, in Gmail, from the open recruiter email.
 
 ## Status
-0.3.0, not yet uploaded. The store has the published 0.2.x. Before uploading, work through `docs/PUBLISHING_CHECKLIST.md`: the consent screen's scope, a real sign-in and a real Gmail message are not covered by the tests.
+0.3.0, not yet uploaded. The store has the published 0.2.x. Before uploading, work through `docs/PUBLISHING_CHECKLIST.md`: a real sign-in and a real Gmail message are not covered by the tests.
 
 ## Tech Stack
 - Manifest V3, plain JavaScript modules, no UI framework, no runtime dependencies
@@ -57,6 +57,7 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 - **Job board hosts stay in the manifest**: reading a page needs only `activeTab`, but the "+" on the icon needs the address of tabs the user has not clicked on. Removing them would remove that published feature.
 - **"Undisclosed" is not one company**: two such rows match only if the recruiter is the same.
 - **Column A needs a heading**: Google appends from the first headed column, so a blank one would shift the row. Logging is refused with an explanation.
+- **The Mac app is offered here**: its own repository is private, so `docs/mac.html` is its download page, `docs/mac.json` names the version the app compares itself with, and the `.dmg` is a release of this repository tagged `mac-v…`. Publish the release first, then merge the page.
 - **Owner-only docs are not published**: `docs/_config.yml` keeps the store listing, checklist and Cloud setup off jobs-logger.com.
 - **Cells are saved as literal text**, so nothing from a page can run as a formula.
 - **No brand lists in the store description**: rejected as keyword spam on 2026-07-13.
@@ -64,7 +65,7 @@ Chrome extension that logs job applications to the user's own Google Sheet, fill
 ## Known Issues / Deferred Work
 - The Gmail reader has only been tested against hand-written pages that copy Gmail's structure, not live Gmail.
 - A tracker in the Drive trash still accepts writes, and `drive.file` through the Sheets API cannot tell.
-- The OAuth consent screen was in Testing (100 users) when last checked on 2026-07-15.
+- The OAuth consent screen is in production with only `drive.file` (checked 2026-12-22).
 
 ## Notes
 - `ENGINEERING.md` has the release gate, data rules and risk by path. `DESIGN.md` and `PRODUCT.md` guide the UI.
